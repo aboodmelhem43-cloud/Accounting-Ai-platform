@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 
+export const dynamic = "force-dynamic";
+
 const createSchema = z.object({
   code: z.string().min(1).max(20).regex(/^[A-Za-z0-9-]+$/, "الرمز يقبل أحرف وأرقام وشرطة فقط"),
   name: z.string().min(1).max(100),

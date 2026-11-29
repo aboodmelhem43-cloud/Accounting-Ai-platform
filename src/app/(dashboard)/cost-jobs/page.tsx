@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 
@@ -53,6 +53,14 @@ export default function CostJobsPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const firstInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!showForm) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setShowForm(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showForm]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -205,9 +213,17 @@ export default function CostJobsPage() {
 
       {/* Modal form */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <h2 className="font-bold text-lg text-gray-900">
+        <div
+          className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowForm(false); }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cost-job-modal-title"
+            className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+          >
+            <h2 id="cost-job-modal-title" className="font-bold text-lg text-gray-900">
               {editingId
                 ? (isAr ? "تعديل المشروع" : "Edit Job")
                 : (isAr ? "مشروع جديد" : "New Job")}
@@ -217,6 +233,8 @@ export default function CostJobsPage() {
                 <div>
                   <label className="label">{isAr ? "الرمز" : "Code"}</label>
                   <input
+                    ref={firstInputRef}
+                    autoFocus
                     type="text"
                     value={form.code}
                     onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
@@ -371,8 +389,7 @@ export default function CostJobsPage() {
                   <td className="py-3">
                     <div className="flex gap-2 justify-end">
                       <Link
-                        href={`/api/cost-jobs/${j.id}/report`}
-                        target="_blank"
+                        href={`/cost-jobs/${j.id}`}
                         className="text-indigo-500 hover:text-indigo-700 text-xs font-medium"
                       >
                         {isAr ? "تقرير" : "Report"}
