@@ -37,12 +37,17 @@ export default function CostCentersPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/cost-centers");
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({})) as { error?: string };
+        throw new Error(j.error ?? (isAr ? "فشل تحميل البيانات" : "Failed to load data"));
+      }
       const data = await res.json() as CostCenter[];
       setCenters(Array.isArray(data) ? data : []);
-    } catch {
-      setError(isAr ? "فشل تحميل البيانات" : "Failed to load data");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : (isAr ? "فشل تحميل البيانات" : "Failed to load data"));
     } finally {
       setLoading(false);
     }
