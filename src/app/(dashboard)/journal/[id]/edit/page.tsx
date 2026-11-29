@@ -96,12 +96,12 @@ export default function EditJournalEntryPage() {
         accountsRes.json() as Promise<Account[]>,
         entryRes.json() as Promise<EntryResponse>,
         costCentersRes.ok ? costCentersRes.json() as Promise<CostCenter[]> : Promise.resolve([]),
-        costJobsRes.ok ? costJobsRes.json() as Promise<{ jobs: CostJob[] }> : Promise.resolve({ jobs: [] }),
+        costJobsRes.ok ? costJobsRes.json() as Promise<CostJob[]> : Promise.resolve([]),
       ]);
 
       setAccounts(accountsData);
       setCostCenters(costCentersData);
-      setCostJobs(costJobsData.jobs ?? []);
+      setCostJobs(Array.isArray(costJobsData) ? costJobsData : []);
 
       const entry = entryData.entry;
 

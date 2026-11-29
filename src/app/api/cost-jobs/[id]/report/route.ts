@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
@@ -19,6 +21,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const fromDate = fromParam ? new Date(fromParam) : undefined;
   const toDate = toParam ? new Date(new Date(toParam).setHours(23, 59, 59, 999)) : undefined;
+
+  if (fromDate && isNaN(fromDate.getTime())) {
+    return NextResponse.json({ error: "تاريخ البدء غير صالح" }, { status: 400 });
+  }
+  if (toDate && isNaN(toDate.getTime())) {
+    return NextResponse.json({ error: "تاريخ الانتهاء غير صالح" }, { status: 400 });
+  }
 
   const dateFilter = {
     ...(fromDate ? { gte: fromDate } : {}),

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useLang } from "@/components/LanguageProvider";
 import Link from "next/link";
@@ -239,8 +239,8 @@ export default function CostJobDetailPage() {
               </thead>
               <tbody>
                 {Object.entries(linesByCategory).map(([type, lines]) => (
-                  <>
-                    <tr key={`header-${type}`} className="bg-blue-50">
+                  <React.Fragment key={type}>
+                    <tr className="bg-blue-50">
                       <td colSpan={5} className="px-4 py-2 font-semibold text-blue-800 text-xs uppercase tracking-wide">
                         {isAr ? (TYPE_LABEL[type]?.ar ?? type) : (TYPE_LABEL[type]?.en ?? type)}
                       </td>
@@ -261,7 +261,7 @@ export default function CostJobDetailPage() {
                         </tr>
                       );
                     })}
-                  </>
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
