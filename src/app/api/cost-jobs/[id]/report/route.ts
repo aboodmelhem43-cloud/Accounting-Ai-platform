@@ -37,7 +37,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       },
     },
     _sum: { debit: true, credit: true },
-    take: 2000,
+    orderBy: { accountId: "asc" },
   });
 
   if (lineGroups.length === 0) {

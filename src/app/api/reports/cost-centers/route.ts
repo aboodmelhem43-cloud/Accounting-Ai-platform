@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
       },
     },
     _sum: { debit: true, credit: true },
-    take: 5000,
+    orderBy: { accountId: "asc" },
   });
 
   if (groups.length === 0) {
