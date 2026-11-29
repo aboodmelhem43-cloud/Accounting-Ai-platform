@@ -13,11 +13,27 @@ interface Account {
   type: string;
 }
 
+interface CostCenter {
+  id: string;
+  code: string;
+  name: string;
+  nameAr: string | null;
+}
+
+interface CostJob {
+  id: string;
+  code: string;
+  name: string;
+  nameAr: string | null;
+}
+
 interface JournalLine {
   accountId: string;
   debit: string;
   credit: string;
   description: string;
+  costCenterId: string;
+  costJobId: string;
 }
 
 const emptyLine = (): JournalLine => ({
@@ -25,6 +41,8 @@ const emptyLine = (): JournalLine => ({
   debit: "",
   credit: "",
   description: "",
+  costCenterId: "",
+  costJobId: "",
 });
 
 export default function NewJournalEntryPage() {
@@ -47,14 +65,23 @@ export default function NewJournalEntryPage() {
   const [description, setDescription] = useState("");
   const [lines, setLines] = useState<JournalLine[]>([emptyLine(), emptyLine()]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
+  const [costJobs, setCostJobs] = useState<CostJob[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // جلب الحسابات
+  // جلب الحسابات ومراكز التكلفة والوظائف
   useEffect(() => {
-    fetch("/api/accounts")
-      .then((r) => r.json())
-      .then((data: Account[]) => setAccounts(data))
+    Promise.all([
+      fetch("/api/accounts").then((r) => r.json()),
+      fetch("/api/cost-centers?activeOnly=true").then((r) => r.json()),
+      fetch("/api/cost-jobs?status=OPEN").then((r) => r.json()),
+    ])
+      .then(([accts, centers, jobs]: [Account[], CostCenter[], CostJob[]]) => {
+        setAccounts(accts);
+        setCostCenters(Array.isArray(centers) ? centers : []);
+        setCostJobs(Array.isArray(jobs) ? jobs : []);
+      })
       .catch(() => {/* fail silently */});
   }, []);
 
@@ -115,6 +142,8 @@ export default function NewJournalEntryPage() {
           debit: parseFloat(l.debit) || 0,
           credit: parseFloat(l.credit) || 0,
           description: l.description || undefined,
+          costCenterId: l.costCenterId || undefined,
+          costJobId: l.costJobId || undefined,
         })),
     };
 
@@ -194,7 +223,7 @@ export default function NewJournalEntryPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200">
-                  <th className="pb-2 text-end font-medium text-gray-600 text-xs w-5/12">
+                  <th className="pb-2 text-end font-medium text-gray-600 text-xs w-4/12">
                     {t("journal.account")}
                   </th>
                   <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
@@ -203,10 +232,20 @@ export default function NewJournalEntryPage() {
                   <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
                     {t("journal.credit")}{currency ? ` (${currency})` : ""}
                   </th>
-                  <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
+                  <th className="pb-2 text-end font-medium text-gray-600 text-xs w-1/12">
                     {lang === "ar" ? "بيان" : "Note"}
                   </th>
-                  <th className="pb-2 w-1/12" />
+                  {costCenters.length > 0 && (
+                    <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
+                      {lang === "ar" ? "مركز التكلفة" : "Cost Center"}
+                    </th>
+                  )}
+                  {costJobs.length > 0 && (
+                    <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
+                      {lang === "ar" ? "المشروع" : "Job"}
+                    </th>
+                  )}
+                  <th className="pb-2 w-6" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -263,6 +302,38 @@ export default function NewJournalEntryPage() {
                         className="input text-sm"
                       />
                     </td>
+                    {costCenters.length > 0 && (
+                      <td className="py-2 pe-2">
+                        <select
+                          value={line.costCenterId}
+                          onChange={(e) => updateLine(i, "costCenterId", e.target.value)}
+                          className="input text-xs"
+                        >
+                          <option value="">{lang === "ar" ? "— بدون —" : "— None —"}</option>
+                          {costCenters.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.code} — {lang === "ar" ? (c.nameAr ?? c.name) : c.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    )}
+                    {costJobs.length > 0 && (
+                      <td className="py-2 pe-2">
+                        <select
+                          value={line.costJobId}
+                          onChange={(e) => updateLine(i, "costJobId", e.target.value)}
+                          className="input text-xs"
+                        >
+                          <option value="">{lang === "ar" ? "— بدون —" : "— None —"}</option>
+                          {costJobs.map((j) => (
+                            <option key={j.id} value={j.id}>
+                              {j.code} — {lang === "ar" ? (j.nameAr ?? j.name) : j.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    )}
                     <td className="py-2">
                       <button
                         type="button"

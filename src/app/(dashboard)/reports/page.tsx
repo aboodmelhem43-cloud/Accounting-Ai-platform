@@ -68,6 +68,15 @@ const REPORTS = [
     descEn: "Calculate VAT payable and prepare your tax return",
     color: "yellow",
   },
+  {
+    href: "/reports/cost-centers",
+    icon: "🏗️",
+    titleAr: "تقرير مراكز التكلفة",
+    titleEn: "Cost Centers Report",
+    descAr: "الإيرادات والمصروفات وصافي الربح مقسمةً حسب مركز التكلفة",
+    descEn: "Revenue, expenses and net profit broken down by cost center",
+    color: "indigo",
+  },
 ];
 
 const colorMap: Record<string, string> = {

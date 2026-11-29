@@ -11,7 +11,7 @@ import {
   IcoScale, IcoLock, IcoLayoutList, IcoCreditCard, IcoCheckCircle, IcoPackage,
   IcoBarChart, IcoPercent, IcoArrowLeftRight, IcoFolderOpen, IcoDownload,
   IcoClipboardList, IcoSettings, IcoGem, IcoCpu, IcoShield, IcoGlobe, IcoLogOut,
-  IcoUserPlus, IcoBriefcase,
+  IcoUserPlus, IcoBriefcase, IcoLayers, IcoTarget,
 } from "./icons";
 
 interface SidebarProps {
@@ -121,6 +121,8 @@ export default function Sidebar({ businessName, country, currency, isAdmin }: Si
           ],
         },
         { href: "/accounts", label: isAr ? "دليل الحسابات" : "Chart of Accounts", icon: IcoLayoutList },
+        { href: "/cost-centers", label: isAr ? "مراكز التكلفة" : "Cost Centers", icon: IcoLayers },
+        { href: "/cost-jobs", label: isAr ? "وظائف التكلفة" : "Cost Jobs", icon: IcoTarget },
         {
           href: "/bank-accounts",
           label: isAr ? "الحسابات البنكية" : "Bank Accounts",
