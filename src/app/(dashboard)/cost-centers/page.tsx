@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useLang } from "@/components/LanguageProvider";
 
 interface CostCenter {
@@ -34,14 +34,20 @@ export default function CostCentersPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const firstInputRef = useRef<HTMLInputElement>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const triggerButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!showForm) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setShowForm(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeForm(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [showForm]);
+  }, [showForm]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function closeForm() {
+    setShowForm(false);
+    triggerButtonRef.current?.focus();
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,7 +76,8 @@ export default function CostCentersPage() {
     setShowForm(true);
   }
 
-  function openEdit(c: CostCenter) {
+  function openEdit(c: CostCenter, e?: React.MouseEvent) {
+    if (e) triggerButtonRef.current = e.currentTarget as HTMLButtonElement;
     setEditingId(c.id);
     setForm({ code: c.code, name: c.name, nameAr: c.nameAr ?? "", isActive: c.isActive });
     setFormError(null);
@@ -103,7 +110,6 @@ export default function CostCentersPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm(isAr ? "هل تريد حذف مركز التكلفة هذا؟" : "Delete this cost center?")) return;
     setDeletingId(id);
     try {
       const res = await fetch(`/api/cost-centers/${id}`, { method: "DELETE" });
@@ -111,9 +117,11 @@ export default function CostCentersPage() {
         const j = await res.json() as { error?: string };
         throw new Error(j.error ?? (isAr ? "حدث خطأ" : "An error occurred"));
       }
+      setConfirmDeleteId(null);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : (isAr ? "حدث خطأ" : "An error occurred"));
+      setConfirmDeleteId(null);
     } finally {
       setDeletingId(null);
     }
@@ -155,7 +163,7 @@ export default function CostCentersPage() {
       {showForm && (
         <div
           className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowForm(false); }}
+          onClick={(e) => { if (e.target === e.currentTarget) closeForm(); }}
         >
           <div
             role="dialog"
@@ -173,7 +181,6 @@ export default function CostCentersPage() {
                 <div>
                   <label className="label">{isAr ? "الرمز" : "Code"}</label>
                   <input
-                    ref={firstInputRef}
                     autoFocus
                     type="text"
                     value={form.code}
@@ -222,7 +229,7 @@ export default function CostCentersPage() {
                 <p className="text-red-600 text-sm">{formError}</p>
               )}
               <div className="flex gap-3 justify-end">
-                <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">
+                <button type="button" onClick={closeForm} className="btn-secondary">
                   {isAr ? "إلغاء" : "Cancel"}
                 </button>
                 <button type="submit" disabled={saving} className="btn-primary">
@@ -267,21 +274,40 @@ export default function CostCentersPage() {
                     </span>
                   </td>
                   <td className="py-3">
-                    <div className="flex gap-2 justify-end">
-                      <button
-                        onClick={() => openEdit(c)}
-                        className="text-blue-500 hover:text-blue-700 text-xs font-medium"
-                      >
-                        {isAr ? "تعديل" : "Edit"}
-                      </button>
-                      <button
-                        onClick={() => void handleDelete(c.id)}
-                        disabled={deletingId === c.id}
-                        className="text-red-400 hover:text-red-600 text-xs font-medium disabled:opacity-40"
-                      >
-                        {isAr ? "حذف" : "Delete"}
-                      </button>
-                    </div>
+                    {confirmDeleteId === c.id ? (
+                      <div className="flex gap-2 justify-end items-center">
+                        <span className="text-xs text-gray-600">{isAr ? "تأكيد الحذف؟" : "Confirm delete?"}</span>
+                        <button
+                          onClick={() => void handleDelete(c.id)}
+                          disabled={deletingId === c.id}
+                          className="text-red-600 hover:text-red-800 text-xs font-semibold disabled:opacity-40"
+                        >
+                          {deletingId === c.id ? "..." : (isAr ? "نعم" : "Yes")}
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="text-gray-500 hover:text-gray-700 text-xs font-medium"
+                        >
+                          {isAr ? "لا" : "No"}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2 justify-end">
+                        <button
+                          onClick={(e) => openEdit(c, e)}
+                          className="text-blue-500 hover:text-blue-700 text-xs font-medium"
+                        >
+                          {isAr ? "تعديل" : "Edit"}
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(c.id)}
+                          disabled={deletingId === c.id}
+                          className="text-red-400 hover:text-red-600 text-xs font-medium disabled:opacity-40"
+                        >
+                          {isAr ? "حذف" : "Delete"}
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

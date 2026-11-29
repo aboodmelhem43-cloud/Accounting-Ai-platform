@@ -53,14 +53,20 @@ export default function CostJobsPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const firstInputRef = useRef<HTMLInputElement>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const closeForm = useCallback(() => {
+    setShowForm(false);
+    triggerRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (!showForm) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setShowForm(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeForm(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [showForm]);
+  }, [showForm, closeForm]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -83,14 +89,16 @@ export default function CostJobsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  function openCreate() {
+  function openCreate(e: React.MouseEvent<HTMLButtonElement>) {
+    triggerRef.current = e.currentTarget;
     setEditingId(null);
     setForm(emptyForm());
     setFormError(null);
     setShowForm(true);
   }
 
-  function openEdit(j: CostJob) {
+  function openEdit(j: CostJob, e: React.MouseEvent<HTMLButtonElement>) {
+    triggerRef.current = e.currentTarget;
     setEditingId(j.id);
     setForm({
       code: j.code,
@@ -129,7 +137,7 @@ export default function CostJobsPage() {
         const j = await res.json() as { error?: string };
         throw new Error(j.error ?? (isAr ? "حدث خطأ" : "An error occurred"));
       }
-      setShowForm(false);
+      closeForm();
       await load();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : (isAr ? "حدث خطأ" : "An error occurred"));
@@ -139,7 +147,7 @@ export default function CostJobsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm(isAr ? "هل تريد حذف هذا المشروع؟" : "Delete this job?")) return;
+    setConfirmDeleteId(null);
     setDeletingId(id);
     try {
       const res = await fetch(`/api/cost-jobs/${id}`, { method: "DELETE" });
@@ -215,7 +223,7 @@ export default function CostJobsPage() {
       {showForm && (
         <div
           className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowForm(false); }}
+          onClick={(e) => { if (e.target === e.currentTarget) closeForm(); }}
         >
           <div
             role="dialog"
@@ -233,7 +241,6 @@ export default function CostJobsPage() {
                 <div>
                   <label className="label">{isAr ? "الرمز" : "Code"}</label>
                   <input
-                    ref={firstInputRef}
                     autoFocus
                     type="text"
                     value={form.code}
@@ -327,7 +334,7 @@ export default function CostJobsPage() {
                 <p className="text-red-600 text-sm">{formError}</p>
               )}
               <div className="flex gap-3 justify-end">
-                <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">
+                <button type="button" onClick={closeForm} className="btn-secondary">
                   {isAr ? "إلغاء" : "Cancel"}
                 </button>
                 <button type="submit" disabled={saving} className="btn-primary">
@@ -387,6 +394,24 @@ export default function CostJobsPage() {
                     {j._count?.lines ?? 0}
                   </td>
                   <td className="py-3">
+                    {confirmDeleteId === j.id ? (
+                      <div className="flex gap-2 justify-end items-center">
+                        <span className="text-xs text-gray-600">{isAr ? "تأكيد الحذف؟" : "Confirm delete?"}</span>
+                        <button
+                          onClick={() => void handleDelete(j.id)}
+                          disabled={deletingId === j.id}
+                          className="text-red-600 hover:text-red-800 text-xs font-semibold disabled:opacity-40"
+                        >
+                          {deletingId === j.id ? "..." : (isAr ? "نعم" : "Yes")}
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="text-gray-500 hover:text-gray-700 text-xs font-medium"
+                        >
+                          {isAr ? "لا" : "No"}
+                        </button>
+                      </div>
+                    ) : (
                     <div className="flex gap-2 justify-end">
                       <Link
                         href={`/cost-jobs/${j.id}`}
@@ -395,19 +420,20 @@ export default function CostJobsPage() {
                         {isAr ? "تقرير" : "Report"}
                       </Link>
                       <button
-                        onClick={() => openEdit(j)}
+                        onClick={(e) => openEdit(j, e)}
                         className="text-blue-500 hover:text-blue-700 text-xs font-medium"
                       >
                         {isAr ? "تعديل" : "Edit"}
                       </button>
                       <button
-                        onClick={() => void handleDelete(j.id)}
+                        onClick={() => setConfirmDeleteId(j.id)}
                         disabled={deletingId === j.id}
                         className="text-red-400 hover:text-red-600 text-xs font-medium disabled:opacity-40"
                       >
                         {isAr ? "حذف" : "Delete"}
                       </button>
                     </div>
+                    )}
                   </td>
                 </tr>
               ))}
