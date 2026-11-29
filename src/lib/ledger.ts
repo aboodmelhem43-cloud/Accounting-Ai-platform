@@ -32,7 +32,7 @@ export async function createJournalEntry(
     description: string;
     sourceType: "MANUAL" | "AI_INVOICE" | "AI_SALES";
     status?: "DRAFT" | "PENDING_REVIEW" | "POSTED";
-    lines: { accountId: string; debit: number; credit: number; description?: string; foreignCurrency?: string; foreignAmount?: number; exchangeRate?: number }[];
+    lines: { accountId: string; debit: number; credit: number; description?: string; foreignCurrency?: string; foreignAmount?: number; exchangeRate?: number; costCenterId?: string; costJobId?: string }[];
     invoiceId?: string;
   },
   tx?: Prisma.TransactionClient
@@ -105,6 +105,8 @@ export async function createJournalEntry(
             foreignCurrency: l.foreignCurrency,
             foreignAmount: l.foreignAmount,
             exchangeRate: l.exchangeRate,
+            costCenterId: l.costCenterId,
+            costJobId: l.costJobId,
           })),
         },
       },

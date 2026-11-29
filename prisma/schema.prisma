@@ -55,6 +55,8 @@ model Business {
   storedDocuments    StoredDocument[]
   salesIntegrations  SalesIntegration[]
   salesEvents        SalesEvent[]
+  costCenters        CostCenter[]
+  costJobs           CostJob[]
   // العملاء الذين يديرهم هذا المكتب
   practiceClients    Business[]          @relation("PracticeClients")
   managedBy          Business?           @relation("PracticeClients", fields: [managedByBusinessId], references: [id])
@@ -181,12 +183,18 @@ model JournalLine {
   foreignCurrency String?
   foreignAmount   Decimal? @db.Decimal(15, 2)
   exchangeRate    Decimal? @db.Decimal(10, 6)
+  costCenterId    String?
+  costJobId       String?
 
   journalEntry JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
   account      Account      @relation(fields: [accountId], references: [id])
+  costCenter   CostCenter?  @relation(fields: [costCenterId], references: [id])
+  costJob      CostJob?     @relation(fields: [costJobId], references: [id])
 
   @@index([journalEntryId])
   @@index([accountId])
+  @@index([costCenterId])
+  @@index([costJobId])
 }
 
 // الفواتير المرفوعة
@@ -571,6 +579,52 @@ model ProcessedWebhookEvent {
   processedAt DateTime @default(now())
 
   @@index([source, processedAt])
+}
+
+enum CostJobStatus {
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+// مراكز التكلفة — لتوزيع المصروفات والإيرادات على الأقسام
+model CostCenter {
+  id         String        @id @default(cuid())
+  businessId String
+  code       String
+  name       String
+  nameAr     String?
+  isActive   Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  lines    JournalLine[]
+
+  @@unique([businessId, code])
+  @@index([businessId])
+}
+
+// الوظائف/المشاريع — لتتبع التكاليف والإيرادات لكل مشروع
+model CostJob {
+  id           String        @id @default(cuid())
+  businessId   String
+  code         String
+  name         String
+  nameAr       String?
+  status       CostJobStatus @default(OPEN)
+  startDate    DateTime
+  endDate      DateTime?
+  budgetAmount Decimal?      @db.Decimal(15, 2)
+  description  String?       @db.Text
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  lines    JournalLine[]
+
+  @@unique([businessId, code])
+  @@index([businessId])
 }
 
 // IP-based rate limiting — one row per (key, window); auto-expires via cleanup job
