@@ -1,441 +1,314 @@
 "use client";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 
-type JobStatus = "OPEN" | "CLOSED" | "CANCELLED";
+type CostJobStatus = "OPEN" | "CLOSED" | "CANCELLED";
 
 interface CostJob {
   id: string;
   code: string;
   name: string;
   nameAr: string | null;
-  status: JobStatus;
+  status: CostJobStatus;
   startDate: string;
   endDate: string | null;
-  budgetAmount: string | null;
+  budgetAmount: number | null;
   description: string | null;
-  createdAt: string;
   _count?: { lines: number };
 }
 
-const STATUS_LABELS: Record<JobStatus, { ar: string; en: string; color: string }> = {
-  OPEN:      { ar: "مفتوح",    en: "Open",      color: "bg-green-50 text-green-700 border-green-200" },
-  CLOSED:    { ar: "مغلق",     en: "Closed",    color: "bg-blue-50 text-blue-700 border-blue-200" },
-  CANCELLED: { ar: "ملغى",     en: "Cancelled", color: "bg-red-50 text-red-600 border-red-200" },
-};
+interface FormState {
+  code: string;
+  name: string;
+  nameAr: string;
+  status: CostJobStatus;
+  startDate: string;
+  endDate: string;
+  budgetAmount: string;
+  description: string;
+}
+
+function todayStr() {
+  return new Date().toISOString().split("T")[0];
+}
+const emptyForm = (): FormState => ({
+  code: "", name: "", nameAr: "", status: "OPEN",
+  startDate: todayStr(), endDate: "", budgetAmount: "", description: "",
+});
 
 export default function CostJobsPage() {
   const { lang } = useLang();
   const isAr = lang === "ar";
 
   const [jobs, setJobs] = useState<CostJob[]>([]);
+  const [statusFilter, setStatusFilter] = useState<CostJobStatus | "">("");
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<JobStatus | "ALL">("ALL");
-  const [actionError, setActionError] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
-  // Create modal
-  const [showCreate, setShowCreate] = useState(false);
-  const [createCode, setCreateCode] = useState("");
-  const [createName, setCreateName] = useState("");
-  const [createNameAr, setCreateNameAr] = useState("");
-  const [createStart, setCreateStart] = useState("");
-  const [createEnd, setCreateEnd] = useState("");
-  const [createBudget, setCreateBudget] = useState("");
-  const [createDesc, setCreateDesc] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<FormState>(emptyForm());
   const [saving, setSaving] = useState(false);
-  const [createError, setCreateError] = useState("");
-  const createTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  // Edit modal
-  const [editModal, setEditModal] = useState<CostJob | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editNameAr, setEditNameAr] = useState("");
-  const [editStatus, setEditStatus] = useState<JobStatus>("OPEN");
-  const [editEnd, setEditEnd] = useState("");
-  const [editBudget, setEditBudget] = useState("");
-  const [editDesc, setEditDesc] = useState("");
-  const [savingEdit, setSavingEdit] = useState(false);
-  const editTriggerRef = useRef<HTMLButtonElement | null>(null);
-
-  // Delete confirm
-  const [deleteTarget, setDeleteTarget] = useState<CostJob | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
-  const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const qs = statusFilter !== "ALL" ? `?status=${statusFilter}` : "";
+      const qs = statusFilter ? `?status=${statusFilter}` : "";
       const res = await fetch(`/api/cost-jobs${qs}`);
-      const data = await res.json();
-      setJobs(Array.isArray(data) ? data : []);
+      const data = await res.json() as { jobs: CostJob[] };
+      setJobs(data.jobs ?? []);
     } catch {
-      setJobs([]);
+      setError(isAr ? "فشل تحميل البيانات" : "Failed to load data");
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [isAr, statusFilter]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
-  // ——— Create ———
-  function openCreate(e: React.MouseEvent<HTMLButtonElement>) {
-    createTriggerRef.current = e.currentTarget;
-    setCreateCode(""); setCreateName(""); setCreateNameAr("");
-    setCreateStart(new Date().toISOString().slice(0, 10));
-    setCreateEnd(""); setCreateBudget(""); setCreateDesc("");
-    setCreateError(""); setShowCreate(true);
+  function openCreate() {
+    setEditingId(null);
+    setForm(emptyForm());
+    setFormError(null);
+    setShowForm(true);
   }
 
-  function closeCreate() {
-    setShowCreate(false);
-    createTriggerRef.current?.focus();
-    createTriggerRef.current = null;
+  function openEdit(j: CostJob) {
+    setEditingId(j.id);
+    setForm({
+      code: j.code,
+      name: j.name,
+      nameAr: j.nameAr ?? "",
+      status: j.status,
+      startDate: j.startDate.split("T")[0],
+      endDate: j.endDate ? j.endDate.split("T")[0] : "",
+      budgetAmount: j.budgetAmount != null ? String(j.budgetAmount) : "",
+      description: j.description ?? "",
+    });
+    setFormError(null);
+    setShowForm(true);
   }
 
-  async function handleCreate(e: React.FormEvent) {
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true); setCreateError("");
+    setSaving(true);
+    setFormError(null);
     try {
-      const body: Record<string, unknown> = {
-        code: createCode.trim(), name: createName.trim(), startDate: createStart,
+      const url = editingId ? `/api/cost-jobs/${editingId}` : "/api/cost-jobs";
+      const method = editingId ? "PATCH" : "POST";
+      const body = {
+        ...form,
+        endDate: form.endDate || undefined,
+        budgetAmount: form.budgetAmount ? parseFloat(form.budgetAmount) : undefined,
+        description: form.description || undefined,
+        nameAr: form.nameAr || undefined,
       };
-      if (createNameAr.trim()) body.nameAr = createNameAr.trim();
-      if (createEnd) body.endDate = createEnd;
-      if (createBudget) body.budgetAmount = createBudget;
-      if (createDesc.trim()) body.description = createDesc.trim();
-
-      const res = await fetch("/api/cost-jobs", {
-        method: "POST",
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        const d = await res.json() as { error?: string };
-        setCreateError(d.error ?? (isAr ? "فشل الحفظ" : "Save failed"));
-        return;
+        const j = await res.json() as { error?: string };
+        throw new Error(j.error ?? (isAr ? "حدث خطأ" : "An error occurred"));
       }
-      closeCreate(); load();
-    } catch {
-      setCreateError(isAr ? "خطأ في الاتصال" : "Connection error");
+      setShowForm(false);
+      await load();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : (isAr ? "حدث خطأ" : "An error occurred"));
     } finally {
       setSaving(false);
     }
   }
 
-  // ——— Edit ———
-  function openEdit(j: CostJob, trigger: HTMLButtonElement) {
-    editTriggerRef.current = trigger;
-    setEditModal(j);
-    setEditName(j.name); setEditNameAr(j.nameAr ?? ""); setEditStatus(j.status);
-    setEditEnd(j.endDate ? j.endDate.slice(0, 10) : "");
-    setEditBudget(j.budgetAmount ?? "");
-    setEditDesc(j.description ?? "");
-    setActionError("");
-  }
-
-  function closeEdit() {
-    setEditModal(null); setActionError("");
-    editTriggerRef.current?.focus();
-    editTriggerRef.current = null;
-  }
-
-  async function handleEdit() {
-    if (!editModal) return;
-    setSavingEdit(true); setActionError("");
+  async function handleDelete(id: string) {
+    if (!confirm(isAr ? "هل تريد حذف هذا المشروع؟" : "Delete this job?")) return;
+    setDeletingId(id);
     try {
-      const body: Record<string, unknown> = {
-        name: editName, status: editStatus,
-      };
-      if (editNameAr) body.nameAr = editNameAr;
-      if (editEnd) body.endDate = editEnd; else body.endDate = null;
-      body.budgetAmount = editBudget ? editBudget : null;
-      body.description = editDesc || null;
-
-      const res = await fetch(`/api/cost-jobs/${editModal.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+      const res = await fetch(`/api/cost-jobs/${id}`, { method: "DELETE" });
       if (!res.ok) {
-        const d = await res.json() as { error?: string };
-        setActionError(d.error ?? (isAr ? "فشل الحفظ" : "Save failed"));
-        return;
+        const j = await res.json() as { error?: string };
+        throw new Error(j.error ?? (isAr ? "حدث خطأ" : "An error occurred"));
       }
-      closeEdit(); load();
-    } catch {
-      setActionError(isAr ? "خطأ في الاتصال" : "Connection error");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : (isAr ? "حدث خطأ" : "An error occurred"));
     } finally {
-      setSavingEdit(false);
+      setDeletingId(null);
     }
   }
 
-  // ——— Delete ———
-  function openDelete(j: CostJob, trigger: HTMLButtonElement) {
-    deleteTriggerRef.current = trigger;
-    setDeleteTarget(j); setDeleteError("");
-  }
+  const statusLabel = (s: CostJobStatus) => {
+    if (s === "OPEN") return isAr ? "مفتوح" : "Open";
+    if (s === "CLOSED") return isAr ? "مغلق" : "Closed";
+    return isAr ? "ملغي" : "Cancelled";
+  };
 
-  function closeDelete() {
-    setDeleteTarget(null); setDeleteError("");
-    deleteTriggerRef.current?.focus();
-    deleteTriggerRef.current = null;
-  }
+  const statusColor = (s: CostJobStatus) => {
+    if (s === "OPEN") return "bg-green-100 text-green-700";
+    if (s === "CLOSED") return "bg-gray-100 text-gray-600";
+    return "bg-red-100 text-red-600";
+  };
 
-  async function handleDelete() {
-    if (!deleteTarget) return;
-    setDeleting(true); setDeleteError("");
-    try {
-      const res = await fetch(`/api/cost-jobs/${deleteTarget.id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const d = await res.json() as { error?: string };
-        setDeleteError(res.status === 409
-          ? (isAr ? "لا يمكن الحذف — الوظيفة مرتبطة بقيود محاسبية" : "Cannot delete — job has linked journal entries")
-          : (d.error ?? (isAr ? "فشل الحذف" : "Delete failed")));
-        return;
-      }
-      closeDelete(); load();
-    } catch {
-      setDeleteError(isAr ? "خطأ في الاتصال" : "Connection error");
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  function formatDate(iso: string) {
-    return new Date(iso).toLocaleDateString(isAr ? "ar-EG" : "en-US", { year: "numeric", month: "short", day: "numeric" });
-  }
-
-  function formatCurrency(val: string | null) {
-    if (!val) return "—";
-    return Number(val).toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2 });
+  if (loading) {
+    return (
+      <div className="text-center py-20 text-gray-400">
+        <div className="spinner-lg mb-3" />
+        <p>{isAr ? "جاري التحميل..." : "Loading..."}</p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6" dir={isAr ? "rtl" : "ltr"}>
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            {isAr ? "وظائف التكلفة" : "Cost Jobs"}
+            {isAr ? "المشاريع والوظائف" : "Cost Jobs"}
           </h1>
           <p className="text-gray-500 text-sm mt-1">
-            {jobs.length} {isAr ? "وظيفة" : "jobs"}
+            {isAr ? "تتبع تكاليف المشاريع والأعمال" : "Track costs by project or job"}
           </p>
         </div>
         <button onClick={openCreate} className="btn-primary">
-          {isAr ? "+ إضافة وظيفة" : "+ Add Job"}
+          + {isAr ? "مشروع جديد" : "New Job"}
         </button>
       </div>
 
-      {actionError && (
-        <div role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm flex justify-between">
-          <span>{actionError}</span>
-          <button onClick={() => setActionError("")} aria-label={isAr ? "إغلاق" : "Close"}>✕</button>
-        </div>
-      )}
-
-      {/* Filter */}
-      <div className="card py-3 px-4 flex flex-wrap items-center gap-3">
-        <span className="text-sm text-gray-500 font-medium">{isAr ? "الحالة:" : "Status:"}</span>
-        {(["ALL", "OPEN", "CLOSED", "CANCELLED"] as const).map((s) => (
+      {/* Status filter */}
+      <div className="flex gap-2 flex-wrap">
+        {(["", "OPEN", "CLOSED", "CANCELLED"] as const).map((s) => (
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
-              statusFilter === s
-                ? "bg-blue-600 text-white border-blue-600"
-                : "bg-white text-gray-600 border-gray-200 hover:border-blue-300"
-            }`}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${statusFilter === s ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
           >
-            {s === "ALL" ? (isAr ? "الكل" : "All") : (isAr ? STATUS_LABELS[s].ar : STATUS_LABELS[s].en)}
+            {s === "" ? (isAr ? "الكل" : "All") : statusLabel(s as CostJobStatus)}
           </button>
         ))}
       </div>
 
-      {/* Table */}
-      {loading ? (
-        <div className="card space-y-3 p-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-10 bg-gray-100 rounded-lg animate-pulse" />
-          ))}
-        </div>
-      ) : jobs.length === 0 ? (
-        <div className="card text-center py-16">
-          <div className="text-5xl mb-4">🎯</div>
-          <p className="text-gray-500 font-medium">
-            {isAr ? "لا توجد وظائف تكلفة بعد" : "No cost jobs yet"}
-          </p>
-          <p className="text-gray-400 text-sm mt-1">
-            {isAr ? "أضف وظيفة لتتبع تكاليف المشاريع والعقود" : "Add a job to track project and contract costs"}
-          </p>
-        </div>
-      ) : (
-        <div className="card p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="px-4 py-3 text-start font-semibold text-gray-600">{isAr ? "الرمز" : "Code"}</th>
-                  <th className="px-4 py-3 text-start font-semibold text-gray-600">{isAr ? "الاسم" : "Name"}</th>
-                  <th className="px-4 py-3 text-start font-semibold text-gray-600 hidden md:table-cell">{isAr ? "تاريخ البدء" : "Start"}</th>
-                  <th className="px-4 py-3 text-start font-semibold text-gray-600 hidden lg:table-cell">{isAr ? "الميزانية" : "Budget"}</th>
-                  <th className="px-4 py-3 text-start font-semibold text-gray-600">{isAr ? "الحالة" : "Status"}</th>
-                  <th className="px-4 py-3 text-end font-semibold text-gray-600">{isAr ? "إجراءات" : "Actions"}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {jobs.map((j) => {
-                  const sl = STATUS_LABELS[j.status];
-                  return (
-                    <tr key={j.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3 font-mono text-gray-500">{j.code}</td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-gray-800">{isAr ? (j.nameAr ?? j.name) : j.name}</div>
-                        {j.nameAr && j.nameAr !== j.name && (
-                          <div className="text-xs text-gray-400">{isAr ? j.name : j.nameAr}</div>
-                        )}
-                        {j.description && (
-                          <div className="text-xs text-gray-400 truncate max-w-xs">{j.description}</div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-gray-500 hidden md:table-cell">{formatDate(j.startDate)}</td>
-                      <td className="px-4 py-3 text-gray-500 hidden lg:table-cell tabular-nums">{formatCurrency(j.budgetAmount)}</td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${sl.color}`}>
-                          {isAr ? sl.ar : sl.en}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-end">
-                        <div className="flex gap-1 justify-end">
-                          <button
-                            onClick={(e) => openEdit(j, e.currentTarget)}
-                            className="text-xs text-blue-500 hover:text-blue-700 hover:bg-blue-50 px-2 py-0.5 rounded transition-colors"
-                          >
-                            {isAr ? "تعديل" : "Edit"}
-                          </button>
-                          <button
-                            onClick={(e) => openDelete(j, e.currentTarget)}
-                            disabled={(j._count?.lines ?? 0) > 0}
-                            className="text-xs text-red-400 hover:text-red-600 hover:bg-red-50 px-2 py-0.5 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                          >
-                            {isAr ? "حذف" : "Delete"}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">
+          {error}
         </div>
       )}
 
-      {/* Create Modal */}
-      {showCreate && (
-        <div
-          className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
-          onClick={(e) => { if (e.target === e.currentTarget) closeCreate(); }}
-          onKeyDown={(e) => { if (e.key === "Escape") closeCreate(); }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-job-title"
-            className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 overflow-y-auto max-h-[90vh]"
-          >
-            <h3 id="create-job-title" className="font-semibold text-gray-800 text-lg">
-              {isAr ? "إضافة وظيفة تكلفة" : "Add Cost Job"}
-            </h3>
-            <form onSubmit={handleCreate} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+      {/* Modal form */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <h2 className="font-bold text-lg text-gray-900">
+              {editingId
+                ? (isAr ? "تعديل المشروع" : "Edit Job")
+                : (isAr ? "مشروع جديد" : "New Job")}
+            </h2>
+            <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="label">{isAr ? "الرمز *" : "Code *"}</label>
+                  <label className="label">{isAr ? "الرمز" : "Code"}</label>
                   <input
-                    autoFocus
+                    type="text"
+                    value={form.code}
+                    onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
                     required
-                    className="input"
-                    value={createCode}
-                    onChange={(e) => setCreateCode(e.target.value)}
+                    disabled={!!editingId}
+                    className="input disabled:bg-gray-50"
                     placeholder="JOB-001"
-                    pattern="[A-Za-z0-9\-]+"
-                    maxLength={20}
                   />
                 </div>
                 <div>
-                  <label className="label">{isAr ? "تاريخ البدء *" : "Start Date *"}</label>
-                  <input
-                    required
-                    type="date"
+                  <label className="label">{isAr ? "الحالة" : "Status"}</label>
+                  <select
+                    value={form.status}
+                    onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as CostJobStatus }))}
                     className="input"
-                    value={createStart}
-                    onChange={(e) => setCreateStart(e.target.value)}
-                  />
+                  >
+                    <option value="OPEN">{isAr ? "مفتوح" : "Open"}</option>
+                    <option value="CLOSED">{isAr ? "مغلق" : "Closed"}</option>
+                    <option value="CANCELLED">{isAr ? "ملغي" : "Cancelled"}</option>
+                  </select>
                 </div>
               </div>
               <div>
-                <label className="label">{isAr ? "الاسم *" : "Name *"}</label>
+                <label className="label">{isAr ? "الاسم (إنجليزي)" : "Name (English)"}</label>
                 <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                   required
                   className="input"
-                  value={createName}
-                  onChange={(e) => setCreateName(e.target.value)}
-                  maxLength={100}
-                  placeholder={isAr ? "مثال: مشروع البناء أ" : "e.g. Construction Project A"}
+                  placeholder="Website Redesign"
                 />
               </div>
               <div>
-                <label className="label">{isAr ? "الاسم بالعربية (اختياري)" : "Arabic Name (optional)"}</label>
+                <label className="label">{isAr ? "الاسم (عربي)" : "Name (Arabic)"}</label>
                 <input
-                  className="input"
-                  value={createNameAr}
-                  onChange={(e) => setCreateNameAr(e.target.value)}
-                  maxLength={100}
+                  type="text"
                   dir="rtl"
+                  value={form.nameAr}
+                  onChange={(e) => setForm((f) => ({ ...f, nameAr: e.target.value }))}
+                  className="input"
+                  placeholder="إعادة تصميم الموقع"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="label">{isAr ? "تاريخ البدء" : "Start Date"}</label>
+                  <input
+                    type="date"
+                    value={form.startDate}
+                    onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
+                    required
+                    className="input"
+                  />
+                </div>
                 <div>
                   <label className="label">{isAr ? "تاريخ الانتهاء" : "End Date"}</label>
                   <input
                     type="date"
+                    value={form.endDate}
+                    min={form.startDate}
+                    onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))}
                     className="input"
-                    value={createEnd}
-                    onChange={(e) => setCreateEnd(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="label">{isAr ? "الميزانية" : "Budget"}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    className="input"
-                    value={createBudget}
-                    onChange={(e) => setCreateBudget(e.target.value)}
-                    placeholder="0.00"
                   />
                 </div>
               </div>
               <div>
-                <label className="label">{isAr ? "الوصف (اختياري)" : "Description (optional)"}</label>
-                <textarea
-                  className="input resize-none"
-                  rows={2}
-                  value={createDesc}
-                  onChange={(e) => setCreateDesc(e.target.value)}
-                  maxLength={500}
+                <label className="label">{isAr ? "الميزانية (اختياري)" : "Budget (optional)"}</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={form.budgetAmount}
+                  onChange={(e) => setForm((f) => ({ ...f, budgetAmount: e.target.value }))}
+                  className="input"
+                  placeholder="0.00"
                 />
               </div>
-              {createError && <p role="alert" className="text-red-600 text-xs">{createError}</p>}
-              <div className="flex gap-3 justify-end pt-1">
-                <button type="button" onClick={closeCreate} className="btn-secondary text-sm px-4">
+              <div>
+                <label className="label">{isAr ? "الوصف (اختياري)" : "Description (optional)"}</label>
+                <textarea
+                  value={form.description}
+                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  className="input resize-none h-20"
+                  placeholder={isAr ? "وصف المشروع..." : "Project description..."}
+                />
+              </div>
+              {formError && (
+                <p className="text-red-600 text-sm">{formError}</p>
+              )}
+              <div className="flex gap-3 justify-end">
+                <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">
                   {isAr ? "إلغاء" : "Cancel"}
                 </button>
-                <button type="submit" disabled={saving} className="btn-primary text-sm px-4">
-                  {saving ? "..." : (isAr ? "إضافة" : "Add")}
+                <button type="submit" disabled={saving} className="btn-primary">
+                  {saving ? (isAr ? "جاري الحفظ..." : "Saving...") : (isAr ? "حفظ" : "Save")}
                 </button>
               </div>
             </form>
@@ -443,143 +316,83 @@ export default function CostJobsPage() {
         </div>
       )}
 
-      {/* Edit Modal */}
-      {editModal && (
-        <div
-          className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
-          onClick={(e) => { if (e.target === e.currentTarget) closeEdit(); }}
-          onKeyDown={(e) => { if (e.key === "Escape") closeEdit(); }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-job-title"
-            className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 overflow-y-auto max-h-[90vh]"
-          >
-            <h3 id="edit-job-title" className="font-semibold text-gray-800 text-lg">
-              {isAr ? `تعديل الوظيفة — ${editModal.code}` : `Edit Job — ${editModal.code}`}
-            </h3>
-            <div className="space-y-3">
-              <div>
-                <label className="label">{isAr ? "الرمز (غير قابل للتعديل)" : "Code (read-only)"}</label>
-                <input className="input bg-gray-50 cursor-not-allowed" value={editModal.code} readOnly />
-              </div>
-              <div>
-                <label className="label">{isAr ? "الاسم *" : "Name *"}</label>
-                <input
-                  autoFocus
-                  required
-                  className="input"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  maxLength={100}
-                />
-              </div>
-              <div>
-                <label className="label">{isAr ? "الاسم بالعربية" : "Arabic Name"}</label>
-                <input
-                  className="input"
-                  value={editNameAr}
-                  onChange={(e) => setEditNameAr(e.target.value)}
-                  maxLength={100}
-                  dir="rtl"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label">{isAr ? "تاريخ الانتهاء" : "End Date"}</label>
-                  <input
-                    type="date"
-                    className="input"
-                    value={editEnd}
-                    onChange={(e) => setEditEnd(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="label">{isAr ? "الميزانية" : "Budget"}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    className="input"
-                    value={editBudget}
-                    onChange={(e) => setEditBudget(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="label">{isAr ? "الحالة" : "Status"}</label>
-                <select
-                  className="input"
-                  value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value as JobStatus)}
-                >
-                  <option value="OPEN">{isAr ? "مفتوح" : "Open"}</option>
-                  <option value="CLOSED">{isAr ? "مغلق" : "Closed"}</option>
-                  <option value="CANCELLED">{isAr ? "ملغى" : "Cancelled"}</option>
-                </select>
-              </div>
-              <div>
-                <label className="label">{isAr ? "الوصف" : "Description"}</label>
-                <textarea
-                  className="input resize-none"
-                  rows={2}
-                  value={editDesc}
-                  onChange={(e) => setEditDesc(e.target.value)}
-                  maxLength={500}
-                />
-              </div>
-              {actionError && <p role="alert" className="text-red-600 text-xs">{actionError}</p>}
-              <div className="flex gap-3 justify-end pt-1">
-                <button autoFocus onClick={closeEdit} className="btn-secondary text-sm px-4">
-                  {isAr ? "إلغاء" : "Cancel"}
-                </button>
-                <button onClick={handleEdit} disabled={savingEdit} className="btn-primary text-sm px-4">
-                  {savingEdit ? "..." : (isAr ? "حفظ" : "Save")}
-                </button>
-              </div>
-            </div>
+      {/* Table */}
+      <div className="card overflow-x-auto">
+        {jobs.length === 0 ? (
+          <div className="text-center py-16 text-gray-400">
+            <div className="text-4xl mb-3">📁</div>
+            <p>{isAr ? "لا توجد مشاريع بعد" : "No jobs yet"}</p>
+            <button onClick={openCreate} className="mt-3 text-blue-600 text-sm hover:underline">
+              {isAr ? "أضف مشروعًا الآن" : "Add one now"}
+            </button>
           </div>
-        </div>
-      )}
-
-      {/* Delete Confirm Modal */}
-      {deleteTarget && (
-        <div
-          className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
-          onClick={(e) => { if (e.target === e.currentTarget) closeDelete(); }}
-          onKeyDown={(e) => { if (e.key === "Escape") closeDelete(); }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-job-title"
-            className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
-          >
-            <h3 id="delete-job-title" className="font-semibold text-gray-800 text-lg">
-              {isAr ? "حذف الوظيفة" : "Delete Job"}
-            </h3>
-            <p className="text-sm text-gray-600">
-              {isAr
-                ? `هل تريد حذف الوظيفة "${deleteTarget.code} — ${deleteTarget.nameAr ?? deleteTarget.name}"؟`
-                : `Delete job "${deleteTarget.code} — ${deleteTarget.name}"?`}
-            </p>
-            {deleteError && <p role="alert" className="text-red-600 text-xs">{deleteError}</p>}
-            <div className="flex gap-3 justify-end">
-              <button autoFocus onClick={closeDelete} className="btn-secondary text-sm px-4">
-                {isAr ? "إلغاء" : "Cancel"}
-              </button>
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-              >
-                {deleting ? "..." : (isAr ? "حذف" : "Delete")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-200">
+                <th className="pb-3 text-start font-semibold text-gray-700">{isAr ? "الرمز" : "Code"}</th>
+                <th className="pb-3 text-start font-semibold text-gray-700">{isAr ? "الاسم" : "Name"}</th>
+                <th className="pb-3 text-start font-semibold text-gray-700">{isAr ? "الحالة" : "Status"}</th>
+                <th className="pb-3 text-start font-semibold text-gray-700">{isAr ? "البدء" : "Start"}</th>
+                <th className="pb-3 text-start font-semibold text-gray-700">{isAr ? "الانتهاء" : "End"}</th>
+                <th className="pb-3 text-end font-semibold text-gray-700">{isAr ? "الميزانية" : "Budget"}</th>
+                <th className="pb-3 text-end font-semibold text-gray-700">{isAr ? "القيود" : "Lines"}</th>
+                <th className="pb-3 w-28" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {jobs.map((j) => (
+                <tr key={j.id} className="hover:bg-gray-50">
+                  <td className="py-3 font-mono text-xs text-gray-500">{j.code}</td>
+                  <td className="py-3 font-medium text-gray-900">
+                    <div>{j.name}</div>
+                    {j.nameAr && <div className="text-xs text-gray-400" dir="rtl">{j.nameAr}</div>}
+                  </td>
+                  <td className="py-3">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(j.status)}`}>
+                      {statusLabel(j.status)}
+                    </span>
+                  </td>
+                  <td className="py-3 text-gray-600 text-xs">{j.startDate.split("T")[0]}</td>
+                  <td className="py-3 text-gray-600 text-xs">{j.endDate ? j.endDate.split("T")[0] : "—"}</td>
+                  <td className="py-3 text-end font-mono text-xs text-gray-700">
+                    {j.budgetAmount != null
+                      ? j.budgetAmount.toLocaleString(isAr ? "ar" : "en", { minimumFractionDigits: 2 })
+                      : "—"}
+                  </td>
+                  <td className="py-3 text-end text-gray-500 text-xs">
+                    {j._count?.lines ?? 0}
+                  </td>
+                  <td className="py-3">
+                    <div className="flex gap-2 justify-end">
+                      <Link
+                        href={`/api/cost-jobs/${j.id}/report`}
+                        target="_blank"
+                        className="text-indigo-500 hover:text-indigo-700 text-xs font-medium"
+                      >
+                        {isAr ? "تقرير" : "Report"}
+                      </Link>
+                      <button
+                        onClick={() => openEdit(j)}
+                        className="text-blue-500 hover:text-blue-700 text-xs font-medium"
+                      >
+                        {isAr ? "تعديل" : "Edit"}
+                      </button>
+                      <button
+                        onClick={() => void handleDelete(j.id)}
+                        disabled={deletingId === j.id}
+                        className="text-red-400 hover:text-red-600 text-xs font-medium disabled:opacity-40"
+                      >
+                        {isAr ? "حذف" : "Delete"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }
