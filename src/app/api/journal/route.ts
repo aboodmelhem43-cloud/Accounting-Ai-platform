@@ -52,6 +52,8 @@ const journalLineSchema = z.object({
   debit: z.number().min(0).max(MAX_AMOUNT),
   credit: z.number().min(0).max(MAX_AMOUNT),
   description: z.string().max(500).optional(),
+  costCenterId: z.string().min(1).optional(),
+  costJobId: z.string().min(1).optional(),
 });
 
 const createJournalSchema = z.object({
@@ -92,6 +94,28 @@ export async function POST(req: NextRequest) {
     });
     if (validAccounts.length !== accountIds.length) {
       return NextResponse.json({ error: "حساب غير صالح" }, { status: 400 });
+    }
+
+    // Validate costCenterIds and costJobIds belong to this business
+    const costCenterIds = [...new Set(lines.map((l) => l.costCenterId).filter(Boolean))] as string[];
+    if (costCenterIds.length > 0) {
+      const validCenters = await prisma.costCenter.findMany({
+        where: { id: { in: costCenterIds }, businessId: session.user.businessId },
+        select: { id: true },
+      });
+      if (validCenters.length !== costCenterIds.length) {
+        return NextResponse.json({ error: "مركز تكلفة غير صالح" }, { status: 400 });
+      }
+    }
+    const costJobIds = [...new Set(lines.map((l) => l.costJobId).filter(Boolean))] as string[];
+    if (costJobIds.length > 0) {
+      const validJobs = await prisma.costJob.findMany({
+        where: { id: { in: costJobIds }, businessId: session.user.businessId },
+        select: { id: true },
+      });
+      if (validJobs.length !== costJobIds.length) {
+        return NextResponse.json({ error: "مشروع غير صالح" }, { status: 400 });
+      }
     }
 
     // ACCOUNTANT cannot post directly — force to DRAFT if they somehow pass POSTED

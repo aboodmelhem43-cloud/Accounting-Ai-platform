@@ -6,7 +6,7 @@ import {
   Lock, LayoutList, CreditCard, CheckCircle, Package, BarChart2,
   Percent, ArrowLeftRight, FolderOpen, Download, ClipboardList,
   Settings, Gem, Cpu, Shield, Globe, LogOut, UserPlus, Briefcase,
-  Menu, X, ArrowRight,
+  Menu, X, ArrowRight, Layers, Target,
 } from "lucide-react";
 
 export type SvgIconProps = LucideProps;
@@ -48,3 +48,5 @@ export const IcoBriefcase      = Briefcase;
 export const IcoMenu           = Menu;
 export const IcoX              = X;
 export const IcoArrowRight     = ArrowRight;
+export const IcoLayers         = Layers;
+export const IcoTarget         = Target;

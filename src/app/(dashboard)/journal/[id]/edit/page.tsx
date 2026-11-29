@@ -13,14 +13,30 @@ interface Account {
   type: string;
 }
 
+interface CostCenter {
+  id: string;
+  code: string;
+  name: string;
+  nameAr: string | null;
+}
+
+interface CostJob {
+  id: string;
+  code: string;
+  name: string;
+  nameAr: string | null;
+}
+
 interface LineForm {
   accountId: string;
   debit: string;
   credit: string;
   description: string;
+  costCenterId: string;
+  costJobId: string;
 }
 
-const emptyLine = (): LineForm => ({ accountId: "", debit: "", credit: "", description: "" });
+const emptyLine = (): LineForm => ({ accountId: "", debit: "", credit: "", description: "", costCenterId: "", costJobId: "" });
 
 export default function EditJournalEntryPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,15 +60,19 @@ export default function EditJournalEntryPage() {
   const [description, setDescription] = useState("");
   const [lines, setLines] = useState<LineForm[]>([emptyLine(), emptyLine()]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
+  const [costJobs, setCostJobs] = useState<CostJob[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
       try {
-      const [accountsRes, entryRes] = await Promise.all([
+      const [accountsRes, entryRes, costCentersRes, costJobsRes] = await Promise.all([
         fetch("/api/accounts"),
         fetch(`/api/journal/${id}`),
+        fetch("/api/cost-centers?activeOnly=true"),
+        fetch("/api/cost-jobs?status=OPEN"),
       ]);
 
       if (entryRes.status === 404 || entryRes.status === 403) {
@@ -68,16 +88,20 @@ export default function EditJournalEntryPage() {
           description: string;
           status: string;
           isLocked: boolean;
-          lines: Array<{ accountId: string; debit: number; credit: number; description: string | null }>;
+          lines: Array<{ accountId: string; debit: number; credit: number; description: string | null; costCenterId: string | null; costJobId: string | null }>;
         };
       };
 
-      const [accountsData, entryData] = await Promise.all([
+      const [accountsData, entryData, costCentersData, costJobsData] = await Promise.all([
         accountsRes.json() as Promise<Account[]>,
         entryRes.json() as Promise<EntryResponse>,
+        costCentersRes.ok ? costCentersRes.json() as Promise<CostCenter[]> : Promise.resolve([]),
+        costJobsRes.ok ? costJobsRes.json() as Promise<{ jobs: CostJob[] }> : Promise.resolve({ jobs: [] }),
       ]);
 
       setAccounts(accountsData);
+      setCostCenters(costCentersData);
+      setCostJobs(costJobsData.jobs ?? []);
 
       const entry = entryData.entry;
 
@@ -94,6 +118,8 @@ export default function EditJournalEntryPage() {
           debit: l.debit > 0 ? String(l.debit) : "",
           credit: l.credit > 0 ? String(l.credit) : "",
           description: l.description ?? "",
+          costCenterId: l.costCenterId ?? "",
+          costJobId: l.costJobId ?? "",
         }))
       );
       setLoadingEntry(false);
@@ -153,6 +179,8 @@ export default function EditJournalEntryPage() {
           debit: parseFloat(l.debit) || 0,
           credit: parseFloat(l.credit) || 0,
           description: l.description || undefined,
+          costCenterId: l.costCenterId || undefined,
+          costJobId: l.costJobId || undefined,
         })),
     };
 
@@ -242,7 +270,7 @@ export default function EditJournalEntryPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200">
-                  <th className="pb-2 text-end font-medium text-gray-600 text-xs w-5/12">
+                  <th className="pb-2 text-end font-medium text-gray-600 text-xs w-4/12">
                     {lang === "ar" ? "الحساب" : "Account"}
                   </th>
                   <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
@@ -251,10 +279,20 @@ export default function EditJournalEntryPage() {
                   <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
                     {lang === "ar" ? "دائن" : "Credit"}{currency ? ` (${currency})` : ""}
                   </th>
-                  <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
+                  <th className="pb-2 text-end font-medium text-gray-600 text-xs w-1/12">
                     {lang === "ar" ? "بيان" : "Note"}
                   </th>
-                  <th className="pb-2 w-1/12" />
+                  {costCenters.length > 0 && (
+                    <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
+                      {lang === "ar" ? "مركز التكلفة" : "Cost Center"}
+                    </th>
+                  )}
+                  {costJobs.length > 0 && (
+                    <th className="pb-2 text-end font-medium text-gray-600 text-xs w-2/12">
+                      {lang === "ar" ? "المشروع" : "Job"}
+                    </th>
+                  )}
+                  <th className="pb-2 w-6" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -305,6 +343,38 @@ export default function EditJournalEntryPage() {
                         className="input text-sm"
                       />
                     </td>
+                    {costCenters.length > 0 && (
+                      <td className="py-2 pe-2">
+                        <select
+                          value={line.costCenterId}
+                          onChange={(e) => updateLine(i, "costCenterId", e.target.value)}
+                          className="input text-xs"
+                        >
+                          <option value="">{lang === "ar" ? "— بدون —" : "— None —"}</option>
+                          {costCenters.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.code} — {lang === "ar" ? (c.nameAr ?? c.name) : c.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    )}
+                    {costJobs.length > 0 && (
+                      <td className="py-2 pe-2">
+                        <select
+                          value={line.costJobId}
+                          onChange={(e) => updateLine(i, "costJobId", e.target.value)}
+                          className="input text-xs"
+                        >
+                          <option value="">{lang === "ar" ? "— بدون —" : "— None —"}</option>
+                          {costJobs.map((j) => (
+                            <option key={j.id} value={j.id}>
+                              {j.code} — {lang === "ar" ? (j.nameAr ?? j.name) : j.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    )}
                     <td className="py-2">
                       <button
                         type="button"
