@@ -82,7 +82,7 @@ export default function NewJournalEntryPage() {
         setCostCenters(Array.isArray(centers) ? centers : []);
         setCostJobs(Array.isArray(jobs) ? jobs : []);
       })
-      .catch(() => {/* fail silently */});
+      .catch(() => { setError(lang === "ar" ? "فشل تحميل بيانات الحسابات" : "Failed to load account data"); });
   }, []);
 
   // تجميع الحسابات حسب النوع لـ optgroup
