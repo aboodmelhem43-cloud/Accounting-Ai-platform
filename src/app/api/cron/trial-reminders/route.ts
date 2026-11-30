@@ -5,6 +5,8 @@ import { isEmailEnabledByEmail } from "@/lib/email-prefs";
 
 // Vercel calls this daily at 08:00 UTC (configured in vercel.json).
 // Secured with CRON_SECRET so only Vercel's scheduler can trigger it.
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization");

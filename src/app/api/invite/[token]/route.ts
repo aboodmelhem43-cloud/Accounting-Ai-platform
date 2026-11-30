@@ -11,6 +11,8 @@ async function getValidInvite(token: string) {
 }
 
 // GET — validate token and return invite info
+export const dynamic = "force-dynamic";
+
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ token: string }> }

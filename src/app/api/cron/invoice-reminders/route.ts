@@ -4,6 +4,8 @@ import { sendInvoiceOverdueEmail } from "@/lib/email";
 
 // Runs daily at 09:00 UTC. Sends overdue reminder to contacts for invoices
 // that became overdue within the last 25 hours.
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization");
