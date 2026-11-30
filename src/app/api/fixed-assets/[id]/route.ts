@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
 
+export const dynamic = "force-dynamic";
+
 const patchSchema = z.object({
   status: z.enum(["ACTIVE", "DISPOSED", "FULLY_DEPRECIATED"]).optional(),
   disposedAt: z.string().refine((s) => !s || !isNaN(new Date(s).getTime()), { message: "تاريخ التخلص غير صالح" }).optional(),

@@ -6,6 +6,8 @@ import { logAudit } from "@/lib/audit";
 import { sendJvApprovedEmail } from "@/lib/email";
 import { isEmailEnabled } from "@/lib/email-prefs";
 
+export const dynamic = "force-dynamic";
+
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });

@@ -57,4 +57,6 @@ export default withSentryConfig(nextConfig, {
   // Sentry org + project are read from SENTRY_ORG and SENTRY_PROJECT env vars
   // Source maps are uploaded only when SENTRY_AUTH_TOKEN is set (CI/CD)
   silent: true,
+  // Disable auto-instrumentation of route handlers — it conflicts with `export const dynamic`
+  autoInstrumentServerFunctions: false,
 });

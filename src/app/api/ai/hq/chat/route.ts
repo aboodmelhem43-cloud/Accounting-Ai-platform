@@ -6,6 +6,8 @@ import { NextRequest } from "next/server";
 import { HQ_AGENTS } from "@/lib/ai/hq-agents";
 import { isIpRateLimited } from "@/lib/rate-limit";
 
+export const dynamic = "force-dynamic";
+
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 export async function POST(req: NextRequest) {

@@ -5,6 +5,8 @@ import { isSuperAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { sendReEngagementEmail } from "@/lib/email";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || !isSuperAdmin(session.user.email)) {

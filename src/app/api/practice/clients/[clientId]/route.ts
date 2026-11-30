@@ -4,6 +4,8 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 async function getOwnedClient(practiceId: string, clientId: string) {
   return prisma.business.findFirst({
     where: { id: clientId, managedByBusinessId: practiceId },

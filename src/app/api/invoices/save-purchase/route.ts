@@ -8,6 +8,8 @@ import { createJournalEntry, LedgerError } from "@/lib/ledger";
 import { checkInvoiceLimit } from "@/lib/plans";
 import { logAudit } from "@/lib/audit";
 
+export const dynamic = "force-dynamic";
+
 class PlanLimitError extends Error {
   constructor(public readonly limit: number) { super("plan_limit"); }
 }

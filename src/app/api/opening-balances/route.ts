@@ -6,6 +6,8 @@ import { z } from "zod";
 import { createJournalEntry } from "@/lib/ledger";
 import { logAudit } from "@/lib/audit";
 
+export const dynamic = "force-dynamic";
+
 const lineSchema = z.object({
   accountId: z.string().min(1),
   debit: z.number().min(0),

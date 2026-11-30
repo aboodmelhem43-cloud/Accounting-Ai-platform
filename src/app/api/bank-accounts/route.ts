@@ -4,6 +4,9 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
+export const dynamic = "force-dynamic";
+
+
 const createBankAccountSchema = z.object({
   name: z.string().min(1).max(100),
   bankName: z.string().min(1).max(100),
@@ -12,6 +15,7 @@ const createBankAccountSchema = z.object({
   currency: z.string().max(10).optional(),
   openingBalance: z.number().min(-1_000_000_000).max(1_000_000_000).default(0),
 });
+
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);

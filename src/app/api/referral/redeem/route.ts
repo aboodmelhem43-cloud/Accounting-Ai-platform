@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 // POST — called after registration when a ref code is provided.
 // Extends trial by 30 days for both the new business and the referrer.
 export async function POST(req: NextRequest) {

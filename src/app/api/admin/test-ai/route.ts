@@ -4,6 +4,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { authOptions } from "@/lib/auth";
 import { isSuperAdmin } from "@/lib/admin";
 
+export const dynamic = "force-dynamic";
+
 export async function POST() {
   const session = await getServerSession(authOptions);
   if (!session || !isSuperAdmin(session.user.email)) {

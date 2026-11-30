@@ -4,6 +4,8 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const CORE_ACCOUNTS = [
   { code: "1100", name: "Cash & Banks",              nameAr: "النقدية والبنوك",                    type: "ASSET",     isSystem: true },
   { code: "1200", name: "Accounts Receivable",        nameAr: "المدينون والعملاء",                  type: "ASSET",     isSystem: true },

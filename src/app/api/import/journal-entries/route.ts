@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { createJournalEntry } from "@/lib/ledger";
 import { logAudit } from "@/lib/audit";
 
+export const dynamic = "force-dynamic";
+
 // Expected CSV columns:
 // Date, Description, AccountCode (or Account Code), Debit, Credit
 // One row per journal line. Rows sharing the same date+description form one entry.
@@ -179,10 +181,6 @@ export async function POST(req: NextRequest) {
   });
   const accountByCode = new Map(accounts.map((a) => [a.code, a.id]));
 
-  // Fetch a system user for createdById
-  const systemUser = await prisma.user.findFirst({ where: { businessId } });
-  if (!systemUser) return NextResponse.json({ error: "لم يتم العثور على مستخدم" }, { status: 500 });
-
   let imported = 0;
   let skipped = 0;
 
@@ -200,7 +198,7 @@ export async function POST(req: NextRequest) {
     try {
       await createJournalEntry({
         businessId,
-        userId: systemUser.id,
+        userId: session.user.id,
         date: entry.date,
         description: entry.description,
         sourceType: "MANUAL",
@@ -219,7 +217,7 @@ export async function POST(req: NextRequest) {
 
   await logAudit({
     businessId,
-    userId: systemUser.id,
+    userId: session.user.id,
     action: "JOURNAL_IMPORT",
     entity: "JournalEntry",
     entityId: businessId,

@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createJournalEntry } from "@/lib/ledger";
 
+export const dynamic = "force-dynamic";
+
 const step1Schema = z.object({
   step: z.literal(1),
   name: z.string().min(2).max(200),

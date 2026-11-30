@@ -4,6 +4,8 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   name: z.string().min(2).max(100),
   country: z.enum(["EG", "SA", "AE", "JO", "KW", "BH", "QA", "OM"]).optional(),

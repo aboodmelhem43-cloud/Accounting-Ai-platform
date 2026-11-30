@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { createCheckout, planToVariantId } from "@/lib/lemonsqueezy";
 import type { PlanId } from "@/lib/plans";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   plan: z.enum(["STARTER", "PRO", "BUSINESS"]),
   billing: z.enum(["monthly", "yearly"]).default("monthly"),

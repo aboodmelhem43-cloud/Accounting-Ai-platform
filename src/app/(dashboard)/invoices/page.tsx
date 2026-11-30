@@ -75,46 +75,53 @@ export default async function InvoicesPage({
   let total: number;
   let totalPages: number;
 
-  if (needle) {
-    // Search by indexed invoiceNumber column first; fall back to in-memory for vendor/customer names.
-    const byNumber = await prisma.invoice.findMany({
-      where: { ...where, invoiceNumber: { contains: needle, mode: "insensitive" } },
-      orderBy: { createdAt: "desc" },
-    });
-    if (byNumber.length > 0) {
-      invoices = byNumber;
-      total = byNumber.length;
-      totalPages = 1;
+  try {
+    if (needle) {
+      // Search by indexed invoiceNumber column first; fall back to in-memory for vendor/customer names.
+      const byNumber = await prisma.invoice.findMany({
+        where: { ...where, invoiceNumber: { contains: needle, mode: "insensitive" } },
+        orderBy: { createdAt: "desc" },
+      });
+      if (byNumber.length > 0) {
+        invoices = byNumber;
+        total = byNumber.length;
+        totalPages = 1;
+      } else {
+        // Fall back to in-memory search over extractedData JSON for name fields (limited to 200)
+        const all = await prisma.invoice.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          take: 200,
+        });
+        invoices = all.filter((inv) => {
+          const d = inv.extractedData as ExtractedData | null;
+          const haystack = [d?.invoiceNumber, d?.vendorName, d?.customerName]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          return haystack.includes(needle);
+        });
+        total = invoices.length;
+        totalPages = 1;
+      }
     } else {
-      // Fall back to in-memory search over extractedData JSON for name fields (limited to 200)
-      const all = await prisma.invoice.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        take: 200,
-      });
-      invoices = all.filter((inv) => {
-        const d = inv.extractedData as ExtractedData | null;
-        const haystack = [d?.invoiceNumber, d?.vendorName, d?.customerName]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-        return haystack.includes(needle);
-      });
-      total = invoices.length;
-      totalPages = 1;
+      // Proper DB pagination when not searching
+      [invoices, total] = await Promise.all([
+        prisma.invoice.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          skip: (page - 1) * PAGE_SIZE,
+          take: PAGE_SIZE,
+        }),
+        prisma.invoice.count({ where }),
+      ]);
+      totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     }
-  } else {
-    // Proper DB pagination when not searching
-    [invoices, total] = await Promise.all([
-      prisma.invoice.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
-      }),
-      prisma.invoice.count({ where }),
-    ]);
-    totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  } catch (err) {
+    console.error("[invoices] DB error:", err);
+    invoices = [];
+    total = 0;
+    totalPages = 1;
   }
 
   const fmt = (n: number) =>

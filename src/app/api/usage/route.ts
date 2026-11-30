@@ -5,6 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { PLANS, isTrialExpired, trialDaysLeft } from "@/lib/plans";
 import type { PlanId } from "@/lib/plans";
 
+export const dynamic = "force-dynamic";
+
+
+
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

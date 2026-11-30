@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
+export const dynamic = "force-dynamic";
+
 const updateContactSchema = z.object({
   type: z.enum(["CUSTOMER", "VENDOR"]).optional(),
   name: z.string().min(1).max(200).optional(),

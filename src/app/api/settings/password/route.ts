@@ -6,6 +6,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   currentPassword: z.string().min(1).max(128),
   newPassword: z.string().min(8, "Password must be at least 8 characters").max(128),

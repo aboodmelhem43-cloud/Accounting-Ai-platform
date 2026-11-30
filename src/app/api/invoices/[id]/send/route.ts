@@ -8,6 +8,8 @@ import { isIpRateLimited } from "@/lib/rate-limit";
 import { Resend } from "resend";
 import type { ExtractedInvoiceData } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const FROM_EMAIL = process.env.FROM_EMAIL ?? "onboarding@resend.dev";
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";

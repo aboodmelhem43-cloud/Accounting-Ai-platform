@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { Resend } from "resend";
 import { isIpRateLimited } from "@/lib/rate-limit";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   subject: z.string().min(2).max(200),
   message: z.string().min(10).max(3000),

@@ -8,6 +8,8 @@ import { prisma } from "@/lib/prisma";
 import { isIpRateLimited } from "@/lib/rate-limit";
 import Anthropic from "@anthropic-ai/sdk";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   messages: z.array(
     z.object({

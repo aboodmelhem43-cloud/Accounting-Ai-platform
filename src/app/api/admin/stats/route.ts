@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { isSuperAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const PLAN_PRICES: Record<string, number> = {
   FREE_TRIAL: 0,
   STARTER: 15,

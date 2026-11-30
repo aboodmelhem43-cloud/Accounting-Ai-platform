@@ -7,7 +7,11 @@ import { PLANS } from "@/lib/plans";
 import { sendInviteEmail } from "@/lib/email";
 import type { PlanId } from "@/lib/plans";
 
+export const dynamic = "force-dynamic";
+
+
 // GET — list team members, pending invites, and external bookkeepers
+
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

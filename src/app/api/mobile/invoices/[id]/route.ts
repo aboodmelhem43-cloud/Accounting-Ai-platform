@@ -8,6 +8,8 @@ function mapStatus(status: string): string {
   return status === "CONFIRMED" ? "POSTED" : status;
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },

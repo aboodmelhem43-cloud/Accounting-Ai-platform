@@ -6,6 +6,10 @@ import { z } from "zod";
 import { checkActivePlan } from "@/lib/plans";
 import { Prisma } from "@prisma/client";
 
+export const dynamic = "force-dynamic";
+
+
+
 export async function GET(_req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });

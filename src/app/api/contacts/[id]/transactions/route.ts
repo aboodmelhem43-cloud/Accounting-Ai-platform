@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { ExtractedInvoiceData } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 // جلب الفواتير والرصيد لجهة اتصال معينة
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);

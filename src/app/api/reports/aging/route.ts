@@ -4,6 +4,9 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { ExtractedInvoiceData } from "@/types";
 
+export const dynamic = "force-dynamic";
+
+
 interface AgingRow {
   contactName: string;
   current: number;
@@ -12,6 +15,7 @@ interface AgingRow {
   days90: number;
   total: number;
 }
+
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);

@@ -4,6 +4,9 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
+export const dynamic = "force-dynamic";
+
+
 const MAX_AMOUNT = 1_000_000_000;
 const isValidDate = (s: string) => !isNaN(new Date(s).getTime());
 
@@ -25,6 +28,7 @@ const createSchema = z.object({
   endDate: z.string().refine((s) => !s || isValidDate(s), { message: "تاريخ الانتهاء غير صالح" }).optional(),
   lines: z.array(lineSchema).min(2).max(50),
 });
+
 
 export async function GET(_req: NextRequest) {
   const session = await getServerSession(authOptions);
