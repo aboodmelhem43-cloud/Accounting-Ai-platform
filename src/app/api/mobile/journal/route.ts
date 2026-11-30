@@ -3,6 +3,8 @@ import { verifyMobileToken } from "@/lib/mobile-auth";
 import { prisma } from "@/lib/prisma";
 import { JournalEntryStatus } from "@prisma/client";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   const token = await verifyMobileToken(req);
   if (!token) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });

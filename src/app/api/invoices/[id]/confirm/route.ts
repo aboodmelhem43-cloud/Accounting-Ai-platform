@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { createJournalEntry, suggestPurchaseJournalEntry, suggestSalesJournalEntry, LedgerError } from "@/lib/ledger";
 import type { ExtractedInvoiceData } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 const MAX_AMOUNT = 1_000_000_000;
 
 const lineSchema = z.object({

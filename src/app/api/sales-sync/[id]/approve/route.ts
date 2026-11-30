@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { createJournalEntry, validateJournalBalance } from "@/lib/ledger";
 import { z } from "zod";
 
+export const dynamic = "force-dynamic";
+
 const MAX_AMOUNT = 1_000_000_000;
 
 const lineSchema = z.object({

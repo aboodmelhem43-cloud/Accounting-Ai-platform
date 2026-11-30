@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createJournalEntry } from "@/lib/ledger";
 
+export const dynamic = "force-dynamic";
+
 const paymentSchema = z.object({
   amount: z.number().positive().max(1_000_000_000),
   date: z.string().min(1).refine((s) => !isNaN(new Date(s).getTime()), { message: "تاريخ الدفع غير صالح" }),

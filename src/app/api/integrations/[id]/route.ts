@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 
+export const dynamic = "force-dynamic";
+
 const updateSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   status: z.enum(["ACTIVE", "PAUSED"]).optional(),

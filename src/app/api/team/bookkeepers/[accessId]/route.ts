@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 // DELETE — owner revokes a bookkeeper's access to their business
 export async function DELETE(
   _req: NextRequest,

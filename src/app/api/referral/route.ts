@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { nanoid } from "nanoid";
 
+export const dynamic = "force-dynamic";
+
 // GET — returns this business's referral code, link, and count
 export async function GET() {
   const session = await getServerSession(authOptions);

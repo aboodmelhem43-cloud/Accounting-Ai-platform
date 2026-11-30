@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { createJournalEntry, LedgerError } from "@/lib/ledger";
 import { logAudit } from "@/lib/audit";
 
+export const dynamic = "force-dynamic";
+
 const reverseSchema = z.object({
   date: z.string().min(1).refine((s) => !isNaN(new Date(s).getTime()), { message: "تاريخ غير صالح" }).optional(),
   description: z.string().max(500).optional(),

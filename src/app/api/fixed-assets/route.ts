@@ -5,6 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
 
+export const dynamic = "force-dynamic";
+
+
 const MAX_AMOUNT = 1_000_000_000;
 
 const createSchema = z.object({
@@ -21,6 +24,7 @@ const createSchema = z.object({
   deprecExpenseAccountId: z.string().min(1),
   notes: z.string().max(2000).optional(),
 });
+
 
 export async function GET(_req: NextRequest) {
   const session = await getServerSession(authOptions);

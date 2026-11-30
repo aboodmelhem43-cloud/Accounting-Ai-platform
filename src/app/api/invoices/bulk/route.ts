@@ -7,6 +7,8 @@ import { createJournalEntry, suggestPurchaseJournalEntry, suggestSalesJournalEnt
 import { checkInvoiceLimit } from "@/lib/plans";
 import type { ExtractedInvoiceData } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   ids: z.array(z.string()).min(1).max(100),
   action: z.enum(["reject", "confirm"]),

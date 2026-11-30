@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { PageAnimations } from "@/components/PageAnimations";
 
@@ -43,6 +43,18 @@ export default function IntegrationsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const [confirmModal, setConfirmModal] = useState<{ message: string; onConfirm: () => void } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!showForm && !confirmModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setShowForm(false); setConfirmModal(null); triggerRef.current?.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showForm, confirmModal]);
+
+  function closeIntModal() { setShowForm(false); setConfirmModal(null); triggerRef.current?.focus(); }
 
   const [form, setForm] = useState({
     platform: "shopify",
@@ -76,13 +88,15 @@ export default function IntegrationsPage() {
 
   useEffect(() => { fetchData(); }, []);
 
-  function openNew() {
+  function openNew(e?: React.MouseEvent) {
+    if (e) triggerRef.current = e.currentTarget as HTMLButtonElement;
     setForm({ platform: "shopify", name: "", webhookSecret: "", revenueAccountId: "", vatAccountId: "", cashAccountId: "" });
     setEditId(null);
     setShowForm(true);
   }
 
-  function openEdit(int: Integration) {
+  function openEdit(int: Integration, e?: React.MouseEvent) {
+    if (e) triggerRef.current = e.currentTarget as HTMLButtonElement;
     setForm({
       platform: int.platform,
       name: int.name,
@@ -118,7 +132,7 @@ export default function IntegrationsPage() {
 
       if (res.ok) {
         showToast(editId ? (ar ? "تم التحديث" : "Updated") : (ar ? "تم إنشاء التكامل" : "Integration created"), true);
-        setShowForm(false);
+        closeIntModal();
         fetchData();
       } else {
         const data = await res.json();
@@ -198,9 +212,18 @@ export default function IntegrationsPage() {
 
       {/* Form modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 space-y-4" dir={ar ? "rtl" : "ltr"}>
-            <h2 className="text-lg font-bold text-gray-900">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) closeIntModal(); }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="integration-form-title"
+            className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 space-y-4"
+            dir={ar ? "rtl" : "ltr"}
+          >
+            <h2 id="integration-form-title" className="text-lg font-bold text-gray-900">
               {editId ? (ar ? "تعديل التكامل" : "Edit Integration") : (ar ? "تكامل جديد" : "New Integration")}
             </h2>
 
@@ -311,7 +334,7 @@ export default function IntegrationsPage() {
                 {saving ? (ar ? "جارٍ الحفظ..." : "Saving...") : (ar ? "حفظ" : "Save")}
               </button>
               <button
-                onClick={() => setShowForm(false)}
+                onClick={closeIntModal}
                 className="flex-1 py-2 border border-gray-200 text-gray-600 rounded-xl text-sm hover:bg-gray-50"
               >
                 {ar ? "إلغاء" : "Cancel"}
@@ -407,15 +430,23 @@ export default function IntegrationsPage() {
       </div>
 
       {confirmModal && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
-            <p className="text-gray-800 text-sm">{confirmModal.message}</p>
+        <div
+          className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) closeIntModal(); }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="int-confirm-title"
+            className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
+          >
+            <p id="int-confirm-title" className="text-gray-800 text-sm">{confirmModal.message}</p>
             <div className="flex gap-3 justify-end">
-              <button onClick={() => setConfirmModal(null)} className="btn-secondary text-sm px-4">
+              <button autoFocus onClick={closeIntModal} className="btn-secondary text-sm px-4">
                 {ar ? "إلغاء" : "Cancel"}
               </button>
               <button
-                onClick={() => { confirmModal.onConfirm(); setConfirmModal(null); }}
+                onClick={() => { confirmModal.onConfirm(); closeIntModal(); }}
                 className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
               >
                 {ar ? "تأكيد" : "Confirm"}

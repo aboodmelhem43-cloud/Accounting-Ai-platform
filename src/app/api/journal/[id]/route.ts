@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
 
+export const dynamic = "force-dynamic";
+
 const MAX_AMOUNT = 1_000_000_000;
 
 const journalLineSchema = z.object({

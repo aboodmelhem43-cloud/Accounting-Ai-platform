@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
+export const dynamic = "force-dynamic";
+
 // كاش بسيط في الذاكرة — يُحدَّث كل ساعة
 interface RatesCache { rates: Record<string, number>; base: string; ts: number }
 let cachedRates: RatesCache | null = null;

@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createJournalEntry, LedgerError } from "@/lib/ledger";
 
+export const dynamic = "force-dynamic";
+
 function advanceDate(date: Date, frequency: string, dayOfMonth?: number | null): Date {
   const next = new Date(date);
   switch (frequency) {

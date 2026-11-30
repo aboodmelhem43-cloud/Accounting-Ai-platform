@@ -8,6 +8,8 @@ import fs from "fs/promises";
 import { put } from "@vercel/blob";
 import { randomBytes } from "crypto";
 
+export const dynamic = "force-dynamic";
+
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_EXTS = new Set(["pdf", "jpg", "jpeg", "png", "webp"]);

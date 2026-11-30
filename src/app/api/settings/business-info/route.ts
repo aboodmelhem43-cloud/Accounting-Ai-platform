@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { getComplianceModule } from "@/compliance";
 import { toInvoiceCompliance } from "@/lib/invoice-compliance";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });

@@ -5,6 +5,8 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   password: z.string().min(1, "Password required").max(128),
   confirmation: z.literal("DELETE MY ACCOUNT"),

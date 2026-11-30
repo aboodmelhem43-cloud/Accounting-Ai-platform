@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createJournalEntry } from "@/lib/ledger";
 
+export const dynamic = "force-dynamic";
+
 const matchSchema = z.object({
   bankAccountId: z.string().min(1), // حساب البنك في دليل الحسابات
   counterpartAccountId: z.string().min(1), // الحساب المقابل (إيرادات/مصروفات/...)

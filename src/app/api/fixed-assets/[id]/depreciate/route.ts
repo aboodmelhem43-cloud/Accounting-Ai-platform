@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { createJournalEntry } from "@/lib/ledger";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   year: z.number().int(),
   month: z.number().int().min(1).max(12),

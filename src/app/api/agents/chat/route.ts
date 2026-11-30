@@ -5,6 +5,8 @@ import { isSuperAdmin } from "@/lib/admin";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
+export const dynamic = "force-dynamic";
+
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const schema = z.object({

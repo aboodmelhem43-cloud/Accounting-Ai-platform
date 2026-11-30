@@ -5,6 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { checkActivePlan } from "@/lib/plans";
 
+export const dynamic = "force-dynamic";
+
+
 const createContactSchema = z.object({
   type: z.enum(["CUSTOMER", "VENDOR"]),
   name: z.string().min(1).max(200),
@@ -14,6 +17,7 @@ const createContactSchema = z.object({
   taxNumber: z.string().max(50).optional().nullable(),
   notes: z.string().max(2000).optional().nullable(),
 });
+
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);

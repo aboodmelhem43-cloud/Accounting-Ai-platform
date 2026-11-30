@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { createJournalEntry, validateJournalBalance } from "@/lib/ledger";
 import { z } from "zod";
 
+export const dynamic = "force-dynamic";
+
 const batchSchema = z.object({
   action: z.enum(["approve", "reject"]),
   eventIds: z.array(z.string()).min(1).max(50),

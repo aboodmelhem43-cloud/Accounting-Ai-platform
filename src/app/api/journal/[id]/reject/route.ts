@@ -7,6 +7,8 @@ import { logAudit } from "@/lib/audit";
 import { sendJvRejectedEmail } from "@/lib/email";
 import { isEmailEnabled } from "@/lib/email-prefs";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   reason: z.string().min(1).max(500),
 });

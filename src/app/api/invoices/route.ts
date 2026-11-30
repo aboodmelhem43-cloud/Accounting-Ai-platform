@@ -11,6 +11,9 @@ import fs from "fs/promises";
 import { put } from "@vercel/blob";
 import { randomBytes } from "crypto";
 
+export const dynamic = "force-dynamic";
+
+
 const ALLOWED_TYPES: Record<string, "image/jpeg" | "image/png" | "image/webp" | "application/pdf"> = {
   "image/jpeg": "image/jpeg",
   "image/jpg": "image/jpeg",
@@ -110,6 +113,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "فشل في معالجة الفاتورة، يرجى المحاولة مرة أخرى" }, { status: 500 });
   }
 }
+
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);

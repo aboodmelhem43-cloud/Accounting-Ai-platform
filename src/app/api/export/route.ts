@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx";
 
+export const dynamic = "force-dynamic";
+
 function sanitizeCell(value: string): string {
   if (typeof value === "string" && /^[=+\-@]/.test(value)) {
     return `'${value}`;

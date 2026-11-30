@@ -6,6 +6,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { prisma } from "@/lib/prisma";
 import { isIpRateLimited } from "@/lib/rate-limit";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) })).max(30),
   message: z.string().min(1).max(2000),

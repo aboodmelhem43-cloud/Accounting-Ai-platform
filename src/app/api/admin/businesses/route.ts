@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { isSuperAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const LIMIT = 20;
 
 export async function GET(req: NextRequest) {

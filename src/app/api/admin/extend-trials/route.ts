@@ -3,6 +3,8 @@ import { timingSafeEqual } from "crypto";
 import { isSuperAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 // One-shot endpoint to fix existing FREE_TRIAL accounts created under the old 10-day limit.
 // Updates trialEndsAt to createdAt + 35 days for every FREE_TRIAL business where
 // the corrected date is later than the current trialEndsAt.
