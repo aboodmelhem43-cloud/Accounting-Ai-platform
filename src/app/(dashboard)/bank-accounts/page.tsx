@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { PageAnimations } from "@/components/PageAnimations";
 
@@ -38,30 +38,51 @@ export default function BankAccountsPage() {
   const [error, setError] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
   const [confirmModal, setConfirmModal] = useState<{ message: string; onConfirm: () => Promise<void> } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/bank-accounts");
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({})) as { error?: string };
+        setPageError(d.error ?? (isAr ? "فشل تحميل الحسابات البنكية" : "Failed to load bank accounts"));
+        return;
+      }
       const data = await res.json();
       setAccounts(Array.isArray(data) ? data : []);
     } catch {
-      setAccounts([]);
+      setPageError(isAr ? "خطأ في الاتصال" : "Connection error");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAr]);
 
   useEffect(() => { load(); }, [load]);
 
-  function openAdd() {
+  useEffect(() => {
+    if (!showModal && !confirmModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowModal(false);
+        setConfirmModal(null);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showModal, confirmModal]);
+
+  function openAdd(e?: React.MouseEvent) {
+    if (e) triggerRef.current = e.currentTarget as HTMLButtonElement;
     setEditAccount(null);
     setForm(emptyForm());
     setError(null);
     setShowModal(true);
   }
 
-  function openEdit(a: BankAccount) {
+  function openEdit(a: BankAccount, e?: React.MouseEvent) {
+    if (e) triggerRef.current = e.currentTarget as HTMLButtonElement;
     setEditAccount(a);
     setForm({
       name: a.name,
@@ -73,6 +94,12 @@ export default function BankAccountsPage() {
     });
     setError(null);
     setShowModal(true);
+  }
+
+  function closeModal() {
+    setShowModal(false);
+    setConfirmModal(null);
+    triggerRef.current?.focus();
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -97,7 +124,7 @@ export default function BankAccountsPage() {
         const d = await res.json() as { error?: string };
         throw new Error(d.error ?? "Error");
       }
-      setShowModal(false);
+      closeModal();
       load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");
@@ -146,7 +173,7 @@ export default function BankAccountsPage() {
             {isAr ? "إدارة حسابات بنكية منشأتك" : "Manage your business bank accounts"}
           </p>
         </div>
-        <button onClick={openAdd} className="btn-primary">
+        <button onClick={(e) => openAdd(e)} className="btn-primary">
           + {isAr ? "إضافة حساب" : "Add Account"}
         </button>
       </div>
@@ -176,7 +203,7 @@ export default function BankAccountsPage() {
                 </div>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => openEdit(account)}
+                    onClick={(e) => openEdit(account, e)}
                     className="text-xs text-blue-600 hover:text-blue-800 font-medium px-2 py-1 rounded hover:bg-blue-50"
                   >
                     {isAr ? "تعديل" : "Edit"}
@@ -223,15 +250,23 @@ export default function BankAccountsPage() {
       )}
 
       {confirmModal && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
-            <p className="text-gray-800 text-sm">{confirmModal.message}</p>
+        <div
+          className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-modal-title"
+            className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
+          >
+            <p id="confirm-modal-title" className="text-gray-800 text-sm">{confirmModal.message}</p>
             <div className="flex gap-3 justify-end">
-              <button onClick={() => setConfirmModal(null)} className="btn-secondary text-sm px-4">
+              <button autoFocus onClick={closeModal} className="btn-secondary text-sm px-4">
                 {isAr ? "إلغاء" : "Cancel"}
               </button>
               <button
-                onClick={async () => { await confirmModal.onConfirm(); setConfirmModal(null); }}
+                onClick={async () => { await confirmModal.onConfirm(); closeModal(); }}
                 className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
               >
                 {isAr ? "تأكيد" : "Confirm"}
@@ -243,21 +278,30 @@ export default function BankAccountsPage() {
 
       {/* مودال */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+        <div
+          className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bank-account-modal-title"
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-lg"
+          >
             <div className="flex items-center justify-between p-6 border-b border-gray-100">
-              <h2 className="text-lg font-bold text-gray-900">
+              <h2 id="bank-account-modal-title" className="text-lg font-bold text-gray-900">
                 {editAccount
                   ? (isAr ? "تعديل الحساب" : "Edit Account")
                   : (isAr ? "إضافة حساب بنكي" : "Add Bank Account")}
               </h2>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 text-2xl leading-none" aria-label={isAr ? "إغلاق" : "Close"}>×</button>
+              <button onClick={closeModal} className="text-gray-400 hover:text-gray-600 text-2xl leading-none" aria-label={isAr ? "إغلاق" : "Close"}>×</button>
             </div>
             <form onSubmit={handleSave} className="p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="label">{isAr ? "اسم الحساب *" : "Account Name *"}</label>
                   <input
+                    autoFocus
                     type="text"
                     required
                     value={form.name}
@@ -331,7 +375,7 @@ export default function BankAccountsPage() {
                 <button type="submit" disabled={saving} className="btn-primary flex-1">
                   {saving ? (isAr ? "جاري الحفظ..." : "Saving...") : (isAr ? "حفظ" : "Save")}
                 </button>
-                <button type="button" onClick={() => setShowModal(false)} className="btn-secondary flex-1">
+                <button type="button" onClick={closeModal} className="btn-secondary flex-1">
                   {isAr ? "إلغاء" : "Cancel"}
                 </button>
               </div>
