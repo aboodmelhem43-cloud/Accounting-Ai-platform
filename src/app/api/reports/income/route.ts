@@ -35,6 +35,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "نطاق التاريخ يتجاوز الحد الأقصى (10 سنوات)" }, { status: 400 });
   }
 
-  const statement = await computeIncomeStatement(session.user.businessId, from, to);
-  return NextResponse.json(statement);
+  try {
+    const statement = await computeIncomeStatement(session.user.businessId, from, to);
+    return NextResponse.json(statement);
+  } catch (err) {
+    const name = err instanceof Error ? err.constructor.name : "";
+    const isDbError = name.includes("Prisma") || (err instanceof Error && (err.message.includes("prisma") || /^P\d{4}/.test(err.message)));
+    const message = isDbError ? "خطأ في الخادم" : (err instanceof Error ? err.message : "خطأ في الخادم");
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

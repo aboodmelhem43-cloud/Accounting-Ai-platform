@@ -138,8 +138,16 @@ export default function LedgerPage() {
   const fmt = (n: number) =>
     n.toLocaleString(isAr ? "ar" : "en", { minimumFractionDigits: 2 });
 
-  // حساب الرصيد التراكمي
-  let runningBalance = 0;
+  // حساب الرصيد التراكمي مسبقًا — لا نحسبه أثناء الـ render لأن Strict Mode يستدعي render مرتين
+  const linesWithBalance = data?.lines.map((line) => {
+    const debit = Number(line.debit);
+    const credit = Number(line.credit);
+    return { line, debit, credit };
+  }).reduce<{ line: LedgerLine; debit: number; credit: number; balance: number }[]>((acc, cur) => {
+    const prev = acc[acc.length - 1]?.balance ?? 0;
+    acc.push({ ...cur, balance: prev + cur.debit - cur.credit });
+    return acc;
+  }, []) ?? [];
 
   const groupedAccounts = accounts.reduce<Record<string, Account[]>>((acc, a) => {
     if (!acc[a.type]) acc[a.type] = [];
@@ -250,11 +258,7 @@ export default function LedgerPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {data.lines.map((line) => {
-                    const debit = Number(line.debit);
-                    const credit = Number(line.credit);
-                    runningBalance += debit - credit;
-                    return (
+                  {linesWithBalance.map(({ line, debit, credit, balance }) => (
                       <tr key={line.id} className="hover:bg-gray-50">
                         <td className="px-4 py-2 text-gray-600 whitespace-nowrap">
                           {new Date(line.journalEntry.date).toLocaleDateString(isAr ? "ar" : "en")}
@@ -271,12 +275,11 @@ export default function LedgerPage() {
                         <td className="px-4 py-2 text-end font-mono text-gray-700">
                           {credit > 0 ? fmt(credit) : ""}
                         </td>
-                        <td className={`px-4 py-2 text-end font-mono font-semibold ${runningBalance >= 0 ? "text-gray-800" : "text-red-600"}`}>
-                          {fmt(runningBalance)}
+                        <td className={`px-4 py-2 text-end font-mono font-semibold ${balance >= 0 ? "text-gray-800" : "text-red-600"}`}>
+                          {fmt(balance)}
                         </td>
                       </tr>
-                    );
-                  })}
+                  ))}
                 </tbody>
               </table>
             </div>

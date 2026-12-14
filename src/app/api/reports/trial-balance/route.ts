@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
 
   const businessId = session.user.businessId;
 
+  try {
   const accounts = await prisma.account.findMany({
     where: { businessId },
     select: { id: true, code: true, name: true, nameAr: true, type: true },
@@ -66,5 +67,11 @@ export async function GET(req: NextRequest) {
   const totalDebits = rows.reduce((s, r) => s + r.totalDebits, 0);
   const totalCredits = rows.reduce((s, r) => s + r.totalCredits, 0);
 
-  return NextResponse.json({ asOf: asOf.toISOString(), rows, totalDebits, totalCredits });
+    return NextResponse.json({ asOf: asOf.toISOString(), rows, totalDebits, totalCredits });
+  } catch (err) {
+    const name = err instanceof Error ? err.constructor.name : "";
+    const isDbError = name.includes("Prisma") || (err instanceof Error && (err.message.includes("prisma") || /^P\d{4}/.test(err.message)));
+    const message = isDbError ? "خطأ في الخادم" : (err instanceof Error ? err.message : "خطأ في الخادم");
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
