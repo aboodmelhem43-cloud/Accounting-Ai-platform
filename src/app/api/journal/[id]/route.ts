@@ -31,25 +31,29 @@ export async function GET(
 
   const { id } = await params;
 
-  const entry = await prisma.journalEntry.findUnique({
-    where: { id, businessId: session.user.businessId },
-    include: {
-      lines: {
-        include: {
-          account: { select: { code: true, name: true, nameAr: true } },
+  try {
+    const entry = await prisma.journalEntry.findUnique({
+      where: { id, businessId: session.user.businessId },
+      include: {
+        lines: {
+          include: {
+            account: { select: { code: true, name: true, nameAr: true } },
+          },
         },
+        creator:   { select: { name: true, email: true } },
+        updater:   { select: { name: true, email: true } },
+        submitter: { select: { name: true, email: true } },
+        reviewer:  { select: { name: true, email: true } },
+        invoice:   { select: { id: true, invoiceType: true } },
       },
-      creator:   { select: { name: true, email: true } },
-      updater:   { select: { name: true, email: true } },
-      submitter: { select: { name: true, email: true } },
-      reviewer:  { select: { name: true, email: true } },
-      invoice:   { select: { id: true, invoiceType: true } },
-    },
-  });
+    });
 
-  if (!entry) return NextResponse.json({ error: "القيد غير موجود" }, { status: 404 });
+    if (!entry) return NextResponse.json({ error: "القيد غير موجود" }, { status: 404 });
 
-  return NextResponse.json({ entry });
+    return NextResponse.json({ entry });
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل القيد" }, { status: 500 });
+  }
 }
 
 export async function PUT(
@@ -117,41 +121,46 @@ export async function PUT(
   // Reset REJECTED → DRAFT so accountant can re-submit fresh
   const newStatus = entry.status === "REJECTED" ? "DRAFT" : entry.status;
 
-  await prisma.$transaction([
-    prisma.journalLine.deleteMany({ where: { journalEntryId: id } }),
-    prisma.journalEntry.update({
-      where: { id },
-      data: {
-        date: entryDate,
-        description,
-        status: newStatus,
-        rejectionReason: entry.status === "REJECTED" ? null : undefined,
-        updatedById: session.user.id,
-      },
-    }),
-    prisma.journalLine.createMany({
-      data: lines.map((l) => ({
-        journalEntryId: id,
-        accountId: l.accountId,
-        debit: l.debit,
-        credit: l.credit,
-        description: l.description ?? null,
-      })),
-    }),
-  ]);
+  try {
+    await prisma.$transaction([
+      prisma.journalLine.deleteMany({ where: { journalEntryId: id } }),
+      prisma.journalEntry.update({
+        where: { id },
+        data: {
+          date: entryDate,
+          description,
+          status: newStatus,
+          rejectionReason: entry.status === "REJECTED" ? null : undefined,
+          updatedById: session.user.id,
+        },
+      }),
+      prisma.journalLine.createMany({
+        data: lines.map((l) => ({
+          journalEntryId: id,
+          accountId: l.accountId,
+          debit: l.debit,
+          credit: l.credit,
+          description: l.description ?? null,
+        })),
+      }),
+    ]);
 
-  await logAudit({
-    businessId: session.user.businessId,
-    userId: session.user.id,
-    userName: session.user.name ?? undefined,
-    userEmail: session.user.email,
-    action: "UPDATE",
-    entity: "JournalEntry",
-    entityId: id,
-    description: `تعديل القيد: ${description}`,
-  });
+    await logAudit({
+      businessId: session.user.businessId,
+      userId: session.user.id,
+      userName: session.user.name ?? undefined,
+      userEmail: session.user.email,
+      action: "UPDATE",
+      entity: "JournalEntry",
+      entityId: id,
+      description: `تعديل القيد: ${description}`,
+    });
 
-  return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "خطأ في تعديل القيد";
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
 }
 
 export async function DELETE(
@@ -186,7 +195,11 @@ export async function DELETE(
     return NextResponse.json({ error: "الفترة المحاسبية مقفلة — لا يمكن حذف قيودها" }, { status: 409 });
   }
 
-  await prisma.journalEntry.delete({ where: { id } });
-
-  return NextResponse.json({ ok: true });
+  try {
+    await prisma.journalEntry.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "خطأ في حذف القيد";
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
 }

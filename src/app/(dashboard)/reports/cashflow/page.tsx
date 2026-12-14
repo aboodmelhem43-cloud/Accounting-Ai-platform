@@ -67,8 +67,9 @@ export default function CashFlowPage() {
     setError(null);
     try {
       const res = await fetch(`/api/reports/cashflow?from=${from}&to=${to}`);
-      if (!res.ok) throw new Error("Failed");
-      setData(await res.json());
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || "Failed");
+      setData(json);
     } catch {
       setError(isAr ? "خطأ في تحميل التدفقات النقدية" : "Failed to load cash flow");
     } finally {
