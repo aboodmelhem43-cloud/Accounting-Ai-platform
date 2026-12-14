@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "نطاق التاريخ يتجاوز الحد الأقصى (10 سنوات)" }, { status: 400 });
   }
 
+  try {
   // Find the VAT account (code 2200)
   const vatAccount = await prisma.account.findFirst({
     where: { businessId: session.user.businessId, code: "2200" },
@@ -87,14 +88,20 @@ export async function GET(req: NextRequest) {
     };
   });
 
-  return NextResponse.json({
-    from,
-    to,
-    outputVat,
-    inputVat,
-    netVat: outputVat - inputVat,
-    lines,
-    vatAccountCode: vatAccount.code,
-    capped: vatLinesCapped,
-  });
+    return NextResponse.json({
+      from,
+      to,
+      outputVat,
+      inputVat,
+      netVat: outputVat - inputVat,
+      lines,
+      vatAccountCode: vatAccount.code,
+      capped: vatLinesCapped,
+    });
+  } catch (err) {
+    const name = err instanceof Error ? err.constructor.name : "";
+    const isDbError = name.includes("Prisma") || (err instanceof Error && (err.message.includes("prisma") || /^P\d{4}/.test(err.message)));
+    const message = isDbError ? "خطأ في الخادم" : (err instanceof Error ? err.message : "خطأ في الخادم");
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

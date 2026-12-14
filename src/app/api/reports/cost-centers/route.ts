@@ -26,6 +26,7 @@ export async function GET(req: NextRequest) {
 
   const businessId = session.user.businessId;
 
+  try {
   // DB-level groupBy on costCenterId across POSTED lines in date range
   const groups = await prisma.journalLine.groupBy({
     by: ["costCenterId", "accountId"],
@@ -105,5 +106,11 @@ export async function GET(req: NextRequest) {
     return (a.center?.code ?? "").localeCompare(b.center?.code ?? "");
   });
 
-  return NextResponse.json({ from: fromParam, to: toParam, centers: result });
+    return NextResponse.json({ from: fromParam, to: toParam, centers: result });
+  } catch (err) {
+    const name = err instanceof Error ? err.constructor.name : "";
+    const isDbError = name.includes("Prisma") || (err instanceof Error && (err.message.includes("prisma") || /^P\d{4}/.test(err.message)));
+    const message = isDbError ? "خطأ في الخادم" : (err instanceof Error ? err.message : "خطأ في الخادم");
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

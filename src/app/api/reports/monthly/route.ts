@@ -36,17 +36,24 @@ export async function GET() {
     return { from, to, month, year };
   });
 
-  const statements = await Promise.all(
-    months.map(({ from, to }) => computeIncomeStatement(businessId, from, to))
-  );
+  try {
+    const statements = await Promise.all(
+      months.map(({ from, to }) => computeIncomeStatement(businessId, from, to))
+    );
 
-  const result = statements.map((stmt, i) => ({
-    month: MONTHS_AR[months[i].month],
-    monthEn: MONTHS_EN[months[i].month],
-    revenue: stmt.totalRevenue,
-    expenses: stmt.totalExpenses,
-    net: stmt.netProfit,
-  }));
+    const result = statements.map((stmt, i) => ({
+      month: MONTHS_AR[months[i].month],
+      monthEn: MONTHS_EN[months[i].month],
+      revenue: stmt.totalRevenue,
+      expenses: stmt.totalExpenses,
+      net: stmt.netProfit,
+    }));
 
-  return NextResponse.json(result);
+    return NextResponse.json(result);
+  } catch (err) {
+    const name = err instanceof Error ? err.constructor.name : "";
+    const isDbError = name.includes("Prisma") || (err instanceof Error && (err.message.includes("prisma") || /^P\d{4}/.test(err.message)));
+    const message = isDbError ? "خطأ في الخادم" : (err instanceof Error ? err.message : "خطأ في الخادم");
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
