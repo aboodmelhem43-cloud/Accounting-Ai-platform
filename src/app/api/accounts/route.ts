@@ -14,12 +14,15 @@ export async function GET(_req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
-  const accounts = await prisma.account.findMany({
-    where: { businessId: session.user.businessId },
-    orderBy: [{ type: "asc" }, { code: "asc" }],
-  });
-
-  return NextResponse.json(accounts);
+  try {
+    const accounts = await prisma.account.findMany({
+      where: { businessId: session.user.businessId },
+      orderBy: [{ type: "asc" }, { code: "asc" }],
+    });
+    return NextResponse.json(accounts);
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل الحسابات" }, { status: 500 });
+  }
 }
 
 const createSchema = z.object({
@@ -62,6 +65,6 @@ export async function POST(req: NextRequest) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return NextResponse.json({ error: "رمز الحساب مستخدم مسبقاً" }, { status: 409 });
     }
-    throw err;
+    return NextResponse.json({ error: "خطأ في إنشاء الحساب" }, { status: 500 });
   }
 }

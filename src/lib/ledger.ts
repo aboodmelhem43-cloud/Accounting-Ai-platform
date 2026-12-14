@@ -222,6 +222,7 @@ export async function computeIncomeStatement(
   const accounts = await prisma.account.findMany({
     where: { businessId, type: { in: ["REVENUE", "EXPENSE"] } },
     select: { id: true, code: true, name: true, nameAr: true, type: true },
+    orderBy: { code: "asc" },
   });
 
   const sums = await prisma.journalLine.groupBy({

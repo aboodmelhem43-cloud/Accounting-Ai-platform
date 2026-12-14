@@ -54,8 +54,9 @@ export default function BalanceSheetPage() {
     setError(null);
     try {
       const res = await fetch(`/api/reports/balance-sheet?asOf=${asOf}`);
-      if (!res.ok) throw new Error("Failed");
-      setData(await res.json());
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || "Failed");
+      setData(json);
     } catch {
       setError(isAr ? "خطأ في تحميل الميزانية" : "Failed to load balance sheet");
     } finally {

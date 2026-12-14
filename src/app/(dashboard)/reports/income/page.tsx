@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import * as XLSX from "xlsx";
 import type { IncomeStatement } from "@/types";
@@ -18,30 +18,31 @@ export default function IncomeStatementPage() {
     new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split("T")[0]
   );
   const [statement, setStatement] = useState<IncomeStatement | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function fetchStatement() {
+  const fetchStatement = useCallback(async () => {
     if (new Date(from) > new Date(to)) {
       setError(lang === "ar" ? "تاريخ البداية يجب أن يكون قبل تاريخ النهاية" : "Start date must be before end date");
       setStatement(null);
+      setLoading(false);
       return;
     }
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`/api/reports/income?from=${from}&to=${to}`);
-      if (!res.ok) throw new Error("Failed");
-      setStatement(await res.json());
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || "Failed");
+      setStatement(json);
     } catch {
       setError(lang === "ar" ? "خطأ في تحميل قائمة الدخل" : "Failed to load income statement");
     } finally {
       setLoading(false);
     }
-  }
+  }, [from, to, lang]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { fetchStatement(); }, [from, to, lang]);
+  useEffect(() => { fetchStatement(); }, [fetchStatement]);
 
   const fmt = (n: number) =>
     `${n.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${statement?.currency ?? ""}`;

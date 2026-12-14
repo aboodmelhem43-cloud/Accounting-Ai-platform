@@ -68,8 +68,9 @@ export default function LedgerPage() {
     setError(null);
     try {
       const res = await fetch(`/api/reports/ledger?accountId=${selectedAccountId}&from=${from}&to=${to}`);
-      if (!res.ok) throw new Error("Failed");
-      setData(await res.json());
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || "Failed");
+      setData(json);
     } catch {
       setError(isAr ? "خطأ في تحميل الدفتر" : "Failed to load ledger");
     } finally {

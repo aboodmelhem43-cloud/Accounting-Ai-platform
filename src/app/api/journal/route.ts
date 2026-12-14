@@ -27,24 +27,28 @@ export async function GET(req: NextRequest) {
     ...(statusFilter ? { status: statusFilter } : {}),
   };
 
-  const [entries, total] = await Promise.all([
-    prisma.journalEntry.findMany({
-      where,
-      orderBy: { date: "desc" },
-      skip: (page - 1) * limit,
-      take: limit,
-      include: {
-        lines: { include: { account: { select: { code: true, name: true, nameAr: true, type: true } } } },
-        creator:   { select: { name: true, email: true } },
-        updater:   { select: { name: true, email: true } },
-        submitter: { select: { name: true, email: true } },
-        reviewer:  { select: { name: true, email: true } },
-      },
-    }),
-    prisma.journalEntry.count({ where }),
-  ]);
+  try {
+    const [entries, total] = await Promise.all([
+      prisma.journalEntry.findMany({
+        where,
+        orderBy: { date: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          lines: { include: { account: { select: { code: true, name: true, nameAr: true, type: true } } } },
+          creator:   { select: { name: true, email: true } },
+          updater:   { select: { name: true, email: true } },
+          submitter: { select: { name: true, email: true } },
+          reviewer:  { select: { name: true, email: true } },
+        },
+      }),
+      prisma.journalEntry.count({ where }),
+    ]);
 
-  return NextResponse.json({ entries, total, page, pages: Math.ceil(total / limit) });
+    return NextResponse.json({ entries, total, page, pages: Math.ceil(total / limit) });
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل القيود" }, { status: 500 });
+  }
 }
 
 const MAX_AMOUNT = 1_000_000_000;

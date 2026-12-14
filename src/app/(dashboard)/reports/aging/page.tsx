@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import * as XLSX from "xlsx";
 import { ReportAnimations } from "@/components/ReportAnimations";
@@ -19,27 +19,25 @@ export default function AgingPage() {
 
   const [agingType, setAgingType] = useState<"AR" | "AP">("AR");
   const [rows, setRows] = useState<AgingRow[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function fetchData() {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`/api/reports/aging?type=${agingType}`);
-      if (!res.ok) throw new Error("Failed");
       const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || "Failed");
       setRows(json.rows ?? []);
     } catch {
       setError(lang === "ar" ? "خطأ في تحميل تقرير التقادم" : "Failed to load aging report");
     } finally {
       setLoading(false);
     }
-  }
+  }, [agingType, lang]);
 
-  useEffect(() => {
-    fetchData();
-  }, [agingType]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   const fmt = (n: number) =>
     n.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });

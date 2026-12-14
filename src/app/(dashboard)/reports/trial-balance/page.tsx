@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import * as XLSX from "xlsx";
 import type { AccountType } from "@/types";
@@ -46,27 +46,25 @@ export default function TrialBalancePage() {
 
   const [asOf, setAsOf] = useState(new Date().toISOString().split("T")[0]);
   const [data, setData] = useState<TrialBalanceData | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function fetchData() {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`/api/reports/trial-balance?asOf=${asOf}`);
-      if (!res.ok) throw new Error("Failed");
-      setData(await res.json());
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || "Failed");
+      setData(json);
     } catch {
       setError(lang === "ar" ? "خطأ في تحميل ميزان المراجعة" : "Failed to load trial balance");
     } finally {
       setLoading(false);
     }
-  }
-
-  useEffect(() => {
-    fetchData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asOf, lang]);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   const fmt = (n: number) =>
     n.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
