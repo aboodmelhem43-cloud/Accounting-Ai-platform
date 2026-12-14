@@ -30,6 +30,7 @@ export async function GET(req: NextRequest) {
 
   const businessId = session.user.businessId;
 
+  try {
   const AGING_CAP = 2000;
   const invoices = await prisma.invoice.findMany({
     where: {
@@ -88,7 +89,12 @@ export async function GET(req: NextRequest) {
     else row.days90 += amount;
   }
 
-  const rows = Array.from(map.values()).sort((a, b) => b.total - a.total);
-
-  return NextResponse.json({ type, rows });
+    const rows = Array.from(map.values()).sort((a, b) => b.total - a.total);
+    return NextResponse.json({ type, rows });
+  } catch (err) {
+    const name = err instanceof Error ? err.constructor.name : "";
+    const isDbError = name.includes("Prisma") || (err instanceof Error && (err.message.includes("prisma") || /^P\d{4}/.test(err.message)));
+    const message = isDbError ? "خطأ في الخادم" : (err instanceof Error ? err.message : "خطأ في الخادم");
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "تاريخ غير صالح" }, { status: 400 });
   }
 
+  try {
   const LEDGER_CAP = 5000;
   const lines = await prisma.journalLine.findMany({
     where: {
@@ -59,11 +60,17 @@ export async function GET(req: NextRequest) {
     take: LEDGER_CAP,
   });
 
-  return NextResponse.json({
-    account,
-    lines,
-    from: from.toISOString(),
-    to: to.toISOString(),
-    capped: lines.length === LEDGER_CAP,
-  });
+    return NextResponse.json({
+      account,
+      lines,
+      from: from.toISOString(),
+      to: to.toISOString(),
+      capped: lines.length === LEDGER_CAP,
+    });
+  } catch (err) {
+    const name = err instanceof Error ? err.constructor.name : "";
+    const isDbError = name.includes("Prisma") || (err instanceof Error && (err.message.includes("prisma") || /^P\d{4}/.test(err.message)));
+    const message = isDbError ? "خطأ في الخادم" : (err instanceof Error ? err.message : "خطأ في الخادم");
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
