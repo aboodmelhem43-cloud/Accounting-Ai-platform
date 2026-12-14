@@ -254,8 +254,8 @@ export async function computeIncomeStatement(
       type: acc.type,
     };
 
-    if (acc.type === "REVENUE") revenueAccounts.push(entry);
-    else expenseAccounts.push(entry);
+    if (acc.type === "REVENUE" && balance !== 0) revenueAccounts.push(entry);
+    else if (acc.type === "EXPENSE" && balance !== 0) expenseAccounts.push(entry);
   }
 
   const totalRevenue = revenueAccounts.reduce((s, a) => s + a.balance, 0);
