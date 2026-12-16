@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useLang } from "@/components/LanguageProvider";
 
 interface CenterRow {
@@ -34,24 +34,22 @@ export default function CostCentersReportPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function fetchReport() {
+  const fetchReport = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`/api/reports/cost-centers?from=${from}&to=${to}`);
-      if (!res.ok) {
-        const j = await res.json() as { error?: string };
-        throw new Error(j.error ?? (isAr ? "حدث خطأ" : "An error occurred"));
-      }
-      setData(await res.json() as ReportData);
+      const j = await res.json() as ReportData & { error?: string };
+      if (!res.ok) throw new Error(j.error ?? (isAr ? "حدث خطأ" : "An error occurred"));
+      setData(j);
     } catch (err) {
       setError(err instanceof Error ? err.message : (isAr ? "حدث خطأ" : "An error occurred"));
     } finally {
       setLoading(false);
     }
-  }
+  }, [from, to, isAr]);
 
-  useEffect(() => { void fetchReport(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void fetchReport(); }, [fetchReport]);
 
   const fmt = (n: number) =>
     n.toLocaleString(isAr ? "ar" : "en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -102,13 +100,20 @@ export default function CostCentersReportPage() {
         </button>
       </div>
 
+      {loading && (
+        <div className="text-center py-12 text-gray-400">
+          <div className="spinner mb-2" />
+          <p>{isAr ? "جاري الحساب..." : "Calculating..."}</p>
+        </div>
+      )}
+
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">
           {error}
         </div>
       )}
 
-      {data && (
+      {data && !loading && (
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
