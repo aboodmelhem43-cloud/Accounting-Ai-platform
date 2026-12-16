@@ -5,8 +5,8 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-// One-shot endpoint to fix existing FREE_TRIAL accounts created under the old 10-day limit.
-// Updates trialEndsAt to createdAt + 35 days for every FREE_TRIAL business where
+// One-shot endpoint to fix existing FREE_TRIAL accounts created under the old limit.
+// Updates trialEndsAt to createdAt + 14 days for every FREE_TRIAL business where
 // the corrected date is later than the current trialEndsAt.
 // Protected by ADMIN_SECRET env variable, or a super-admin session.
 export async function POST(req: NextRequest) {
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   const updated: string[] = [];
   for (const biz of businesses) {
     const correctedEnd = new Date(biz.createdAt);
-    correctedEnd.setDate(correctedEnd.getDate() + 35);
+    correctedEnd.setDate(correctedEnd.getDate() + 14);
 
     const current = biz.trialEndsAt ? new Date(biz.trialEndsAt) : new Date(0);
     if (correctedEnd > current) {
