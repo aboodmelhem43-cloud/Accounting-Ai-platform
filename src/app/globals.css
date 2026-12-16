@@ -465,3 +465,19 @@
   position: relative;
   z-index: 1;
 }
+
+/* Reliable CSS-only fade-in animations (replaces GSAP from() on reports page) */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in 0.4s ease both;
+}
+.animate-fade-in-up {
+  animation: fade-in-up 0.4s ease both;
+}

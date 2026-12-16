@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect } from "react";
-import gsap from "gsap";
+import { useCallback } from "react";
 import { useLang } from "@/components/LanguageProvider";
 
 const REPORTS = [
@@ -94,20 +93,6 @@ export default function ReportsPage() {
   const { lang } = useLang();
   const isAr = lang === "ar";
 
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      tl.from(".gsap-reports-header", { y: -20, opacity: 0, duration: 0.45 });
-      tl.from(".gsap-report-card", {
-        y: 28,
-        opacity: 0,
-        duration: 0.45,
-        stagger: 0.08,
-      }, "-=0.2");
-    });
-    return () => ctx.revert();
-  }, []);
-
   const handleSpotlight = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
@@ -116,7 +101,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6" dir={isAr ? "rtl" : "ltr"}>
-      <div className="gsap-reports-header">
+      <div className="animate-fade-in">
         <h1 className="text-2xl font-bold text-gray-900">
           {isAr ? "التقارير المالية" : "Financial Reports"}
         </h1>
@@ -126,12 +111,13 @@ export default function ReportsPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {REPORTS.map((r) => (
+        {REPORTS.map((r, i) => (
           <Link
             key={r.href}
             href={r.href}
             onMouseMove={handleSpotlight}
-            className="gsap-report-card spotlight-card card hover:shadow-md transition-all hover:-translate-y-0.5 group"
+            style={{ animationDelay: `${i * 60}ms` }}
+            className="spotlight-card card hover:shadow-md transition-all hover:-translate-y-0.5 group animate-fade-in-up"
           >
             <div className="flex items-start gap-4">
               <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0 ${colorMap[r.color]}`}>
