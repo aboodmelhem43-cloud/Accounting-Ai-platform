@@ -99,7 +99,8 @@ function RegisterForm() {
       });
 
       if (result?.ok) {
-        router.push("/dashboard");
+        // Redirect to pricing so new users can start their 14-day trial with a card
+        router.push("/pricing?newAccount=1");
       } else {
         // Fallback: send user to login manually
         router.push("/login?registered=1");
@@ -292,6 +293,16 @@ function RegisterForm() {
         </div>
 
         {error && <p className="text-red-600 text-sm bg-red-50 p-3 rounded-lg">{error}</p>}
+
+        {/* 14-day trial notice */}
+        <div className="rounded-xl bg-green-50 border border-green-200 p-3 text-sm text-green-800 flex items-start gap-2">
+          <span className="flex-shrink-0">🎁</span>
+          <span>
+            {lang === "ar"
+              ? "14 يوم مجاناً — بطاقة بنكية مطلوبة بعد إنشاء الحساب. لن تُشحن قبل انتهاء التجربة."
+              : "14-day free trial — credit card required after sign-up. No charge until the trial ends."}
+          </span>
+        </div>
 
         <button type="submit" className="btn-primary w-full" disabled={loading}>
           {loading ? t("register.sending") : t("register.send_otp")}

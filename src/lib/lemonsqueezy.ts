@@ -87,6 +87,8 @@ export async function createCheckout({
           product_options: {
             redirect_url: `${appUrl}/dashboard?upgraded=1`,
           },
+          // 14-day free trial — card is collected but not charged until day 14
+          trial_period_days: 14,
         },
         relationships: {
           store: { data: { type: "stores", id: storeId } },

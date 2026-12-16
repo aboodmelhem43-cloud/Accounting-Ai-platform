@@ -21,7 +21,7 @@ export const PLANS: Record<PlanId, {
     invoicesPerMonth: 20,
     aiQueriesPerMonth: 10,
     maxUsers: 1,
-    trialDays: 35,
+    trialDays: 14,
   },
   STARTER: {
     nameEn: "Starter",
@@ -54,7 +54,7 @@ export const PLANS: Record<PlanId, {
 
 export function trialEndsAtDate(): Date {
   const d = new Date();
-  d.setDate(d.getDate() + 35);
+  d.setDate(d.getDate() + 14);
   return d;
 }
 
@@ -70,11 +70,10 @@ export function trialDaysLeft(trialEndsAt: Date | null | undefined): number {
 }
 
 // Returns the effective trial end date: whichever is later between stored trialEndsAt
-// and createdAt + 35 days. This ensures accounts created under the old 10-day limit
-// automatically get the full 35-day trial without a DB migration.
+// and createdAt + 14 days (accounts before the 14-day policy keep their stored date).
 function effectiveTrialEnd(trialEndsAt: Date | null, createdAt: Date): Date {
   const fromCreated = new Date(createdAt);
-  fromCreated.setDate(fromCreated.getDate() + 35);
+  fromCreated.setDate(fromCreated.getDate() + 14);
   if (!trialEndsAt) return fromCreated;
   return new Date(trialEndsAt) > fromCreated ? new Date(trialEndsAt) : fromCreated;
 }
