@@ -388,7 +388,7 @@ export default function AdminPage() {
         <KpiCard
           label="Active Trials"
           value={stats?.trialActive ?? null}
-          sub="35-day free trials"
+          sub="14-day free trials"
           delta={stats?.trialActive !== undefined ? null : null}
           loading={statsLoading}
         />
@@ -647,7 +647,7 @@ export default function AdminPage() {
           <div className="p-5 space-y-4 bg-white border-t border-gray-100">
             {/* Extend trials */}
             <div className="rounded-xl p-4 border border-amber-200 bg-amber-50 space-y-3">
-              <h2 className="text-sm font-semibold text-amber-800">Extend Trials to 35 Days</h2>
+              <h2 className="text-sm font-semibold text-amber-800">Extend Trials to 14 Days</h2>
               <div className="flex gap-2">
                 <input
                   type="password"
