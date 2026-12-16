@@ -124,24 +124,27 @@ export async function GET(req: NextRequest) {
   const page = Number.isFinite(pageRaw) && pageRaw >= 1 ? Math.min(Math.floor(pageRaw), 10000) : 1;
   const limit = 20;
 
-  const [invoices, total] = await Promise.all([
-    prisma.invoice.findMany({
-      where: { businessId: session.user.businessId },
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * limit,
-      take: limit,
-      // استبعاد extractedData (JSON كبير) من قائمة الفواتير — يُجلب فقط في صفحة التفاصيل
-      select: {
-        id: true, businessId: true, fileUrl: true, fileType: true, status: true,
-        invoiceType: true, journalEntryId: true, contactId: true, dueDate: true,
-        paymentStatus: true, createdAt: true, updatedAt: true, pdfUrl: true,
-        documentType: true, relatedInvoiceId: true, invoiceNumber: true, viewToken: true,
-        etaUuid: true, etaStatus: true, etaSubmittedAt: true,
-        joFotaraUuid: true, joFotaraStatus: true, joFotaraSubmittedAt: true, joFotaraHash: true,
-      },
-    }),
-    prisma.invoice.count({ where: { businessId: session.user.businessId } }),
-  ]);
-
-  return NextResponse.json({ invoices, total, page, pages: Math.ceil(total / limit) });
+  try {
+    const [invoices, total] = await Promise.all([
+      prisma.invoice.findMany({
+        where: { businessId: session.user.businessId },
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+        // استبعاد extractedData (JSON كبير) من قائمة الفواتير — يُجلب فقط في صفحة التفاصيل
+        select: {
+          id: true, businessId: true, fileUrl: true, fileType: true, status: true,
+          invoiceType: true, journalEntryId: true, contactId: true, dueDate: true,
+          paymentStatus: true, createdAt: true, updatedAt: true, pdfUrl: true,
+          documentType: true, relatedInvoiceId: true, invoiceNumber: true, viewToken: true,
+          etaUuid: true, etaStatus: true, etaSubmittedAt: true,
+          joFotaraUuid: true, joFotaraStatus: true, joFotaraSubmittedAt: true, joFotaraHash: true,
+        },
+      }),
+      prisma.invoice.count({ where: { businessId: session.user.businessId } }),
+    ]);
+    return NextResponse.json({ invoices, total, page, pages: Math.ceil(total / limit) });
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل الفواتير" }, { status: 500 });
+  }
 }
