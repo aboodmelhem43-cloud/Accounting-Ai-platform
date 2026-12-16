@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { PageAnimations } from "@/components/PageAnimations";
 import { PLANS, trialDaysLeft, isTrialExpired } from "@/lib/plans";
@@ -8,8 +10,8 @@ import type { PlanId } from "@/lib/plans";
 
 const FEATURES: Record<PlanId, { ar: string[]; en: string[] }> = {
   FREE_TRIAL: {
-    ar: ["20 فاتورة", "10 أسئلة AI", "لوحة التحكم", "قائمة الدخل", "35 يوم مجاناً"],
-    en: ["20 invoices", "10 AI queries", "Dashboard", "Income report", "35 days free"],
+    ar: ["20 فاتورة", "10 أسئلة AI", "لوحة التحكم", "قائمة الدخل", "14 يوم مجاناً"],
+    en: ["20 invoices", "10 AI queries", "Dashboard", "Income report", "14 days free"],
   },
   STARTER: {
     ar: ["50 فاتورة/شهر", "50 سؤال AI/شهر", "رفع فواتير بالذكاء الاصطناعي", "إنشاء فواتير مبيعات وشراء", "دفتر اليومية والتقارير", "دعم عملاء"],
@@ -33,10 +35,12 @@ const YEARLY_PRICES: Record<string, number> = {
 
 const PLAN_ORDER: PlanId[] = ["FREE_TRIAL", "STARTER", "PRO", "BUSINESS"];
 
-export default function PricingPage() {
+function PricingContent() {
   const { data: session } = useSession();
   const { lang } = useLang();
   const isAr = lang === "ar";
+  const searchParams = useSearchParams();
+  const isNewAccount = searchParams.get("newAccount") === "1";
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +75,23 @@ export default function PricingPage() {
   return (
     <div className="space-y-8" dir={isAr ? "rtl" : "ltr"}>
       <PageAnimations />
+
+      {isNewAccount && (
+        <div className="rounded-xl bg-blue-600 text-white p-4 flex items-start gap-3 shadow-lg">
+          <span className="text-2xl flex-shrink-0">🎉</span>
+          <div>
+            <p className="font-bold text-lg">
+              {isAr ? "مرحباً بك في MohasabAi!" : "Welcome to MohasabAi!"}
+            </p>
+            <p className="text-blue-100 text-sm mt-0.5">
+              {isAr
+                ? "اختر خطتك الآن وابدأ تجربتك المجانية 14 يوماً. لن تُشحن قبل انتهاء التجربة."
+                : "Choose your plan now and start your 14-day free trial. No charge until the trial ends."}
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="gsap-page-header">
         <h1 className="text-2xl font-bold text-gray-900">{isAr ? "خطط الاشتراك" : "Pricing Plans"}</h1>
         <p className="text-gray-500 text-sm mt-1">
@@ -184,7 +205,7 @@ export default function PricingPage() {
                   )}
                   {isFreeTrial && (
                     <p className="text-xs text-amber-600 mt-1">
-                      {isAr ? "35 يوم ثم يجب الترقية" : "35 days then upgrade required"}
+                      {isAr ? "14 يوم مجاناً — لن تُشحن قبل انتهاء التجربة" : "14 days free — no charge until trial ends"}
                     </p>
                   )}
                 </div>
@@ -235,11 +256,33 @@ export default function PricingPage() {
         })}
       </div>
 
+      <div className="bg-green-50 border border-green-200 rounded-xl p-4 text-sm text-green-800 flex items-start gap-3">
+        <span className="text-lg flex-shrink-0">🎁</span>
+        <div>
+          <p className="font-semibold">
+            {isAr ? "14 يوم مجاناً مع كل خطة" : "14-day free trial on every plan"}
+          </p>
+          <p className="mt-0.5 text-green-700">
+            {isAr
+              ? "بطاقة بنكية مطلوبة — لن تُشحن قبل انتهاء 14 يوم. يمكنك الإلغاء في أي وقت."
+              : "Credit card required — you won't be charged until after 14 days. Cancel anytime."}
+          </p>
+        </div>
+      </div>
+
       <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-800">
         {isAr
           ? "💳 الدفع آمن عبر Lemon Squeezy — يدعم بطاقات الكويت والسعودية والإمارات وجميع دول العالم."
           : "💳 Secure payment via Lemon Squeezy — supports cards from Kuwait, Saudi Arabia, UAE and worldwide."}
       </div>
     </div>
+  );
+}
+
+export default function PricingPage() {
+  return (
+    <Suspense>
+      <PricingContent />
+    </Suspense>
   );
 }
