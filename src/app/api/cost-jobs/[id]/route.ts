@@ -21,14 +21,18 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
   const { id } = await params;
-  const job = await prisma.costJob.findUnique({
-    where: { id },
-    include: { _count: { select: { lines: true } } },
-  });
-  if (!job || job.businessId !== session.user.businessId) {
-    return NextResponse.json({ error: "غير موجود" }, { status: 404 });
+  try {
+    const job = await prisma.costJob.findUnique({
+      where: { id },
+      include: { _count: { select: { lines: true } } },
+    });
+    if (!job || job.businessId !== session.user.businessId) {
+      return NextResponse.json({ error: "غير موجود" }, { status: 404 });
+    }
+    return NextResponse.json(job);
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل المشروع" }, { status: 500 });
   }
-  return NextResponse.json(job);
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -36,9 +40,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
   const { id } = await params;
-  const job = await prisma.costJob.findUnique({ where: { id }, select: { businessId: true } });
-  if (!job || job.businessId !== session.user.businessId) {
-    return NextResponse.json({ error: "غير موجود" }, { status: 404 });
+  try {
+    const job = await prisma.costJob.findUnique({ where: { id }, select: { businessId: true } });
+    if (!job || job.businessId !== session.user.businessId) {
+      return NextResponse.json({ error: "غير موجود" }, { status: 404 });
+    }
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل المشروع" }, { status: 500 });
   }
 
   let body: unknown;
@@ -47,15 +55,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "بيانات غير صالحة", details: parsed.error.flatten() }, { status: 400 });
 
-  const { endDate, ...rest } = parsed.data;
-  const updated = await prisma.costJob.update({
-    where: { id },
-    data: {
-      ...rest,
-      ...(endDate !== undefined ? { endDate: new Date(endDate) } : {}),
-    },
-  });
-  return NextResponse.json(updated);
+  try {
+    const { endDate, ...rest } = parsed.data;
+    const updated = await prisma.costJob.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(endDate !== undefined ? { endDate: new Date(endDate) } : {}),
+      },
+    });
+    return NextResponse.json(updated);
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحديث المشروع" }, { status: 500 });
+  }
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -63,17 +75,21 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
   const { id } = await params;
-  const job = await prisma.costJob.findUnique({
-    where: { id },
-    include: { _count: { select: { lines: true } } },
-  });
-  if (!job || job.businessId !== session.user.businessId) {
-    return NextResponse.json({ error: "غير موجود" }, { status: 404 });
-  }
-  if (job._count.lines > 0) {
-    return NextResponse.json({ error: "لا يمكن حذف مشروع مرتبط بقيود محاسبية" }, { status: 409 });
-  }
+  try {
+    const job = await prisma.costJob.findUnique({
+      where: { id },
+      include: { _count: { select: { lines: true } } },
+    });
+    if (!job || job.businessId !== session.user.businessId) {
+      return NextResponse.json({ error: "غير موجود" }, { status: 404 });
+    }
+    if (job._count.lines > 0) {
+      return NextResponse.json({ error: "لا يمكن حذف مشروع مرتبط بقيود محاسبية" }, { status: 409 });
+    }
 
-  await prisma.costJob.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+    await prisma.costJob.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: "خطأ في حذف المشروع" }, { status: 500 });
+  }
 }

@@ -20,16 +20,19 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const activeOnly = searchParams.get("activeOnly") === "true";
 
-  const centers = await prisma.costCenter.findMany({
-    where: {
-      businessId: session.user.businessId,
-      ...(activeOnly ? { isActive: true } : {}),
-    },
-    orderBy: { code: "asc" },
-    take: 500,
-  });
-
-  return NextResponse.json(centers);
+  try {
+    const centers = await prisma.costCenter.findMany({
+      where: {
+        businessId: session.user.businessId,
+        ...(activeOnly ? { isActive: true } : {}),
+      },
+      orderBy: { code: "asc" },
+      take: 500,
+    });
+    return NextResponse.json(centers);
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل مراكز التكلفة" }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -56,6 +59,6 @@ export async function POST(req: NextRequest) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return NextResponse.json({ error: "رمز مركز التكلفة مستخدم مسبقاً" }, { status: 409 });
     }
-    throw err;
+    return NextResponse.json({ error: "خطأ في إنشاء مركز التكلفة" }, { status: 500 });
   }
 }

@@ -41,14 +41,16 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params;
 
-  const invoice = await prisma.invoice.findFirst({
-    where: { id, businessId: session.user.businessId },
-    include: { journalEntry: { include: { lines: { include: { account: true } } } } },
-  });
-
-  if (!invoice) return NextResponse.json({ error: "الفاتورة غير موجودة" }, { status: 404 });
-
-  return NextResponse.json(invoice);
+  try {
+    const invoice = await prisma.invoice.findFirst({
+      where: { id, businessId: session.user.businessId },
+      include: { journalEntry: { include: { lines: { include: { account: true } } } } },
+    });
+    if (!invoice) return NextResponse.json({ error: "الفاتورة غير موجودة" }, { status: 404 });
+    return NextResponse.json(invoice);
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل الفاتورة" }, { status: 500 });
+  }
 }
 
 // تحديث البيانات المستخرجة قبل التأكيد، أو رفض الفاتورة
@@ -64,35 +66,31 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
   const body = parsed.data;
 
-  // رفض الفاتورة — لا يُسمح إلا للفواتير قيد المراجعة
-  if (body.status === "REJECTED") {
+  try {
+    // رفض الفاتورة — لا يُسمح إلا للفواتير قيد المراجعة
+    if (body.status === "REJECTED") {
+      const invoice = await prisma.invoice.findFirst({
+        where: { id, businessId: session.user.businessId, status: "PENDING_REVIEW" },
+      });
+      if (!invoice) {
+        return NextResponse.json({ error: "الفاتورة غير موجودة أو لا يمكن رفضها" }, { status: 404 });
+      }
+      const updated = await prisma.invoice.update({ where: { id }, data: { status: "REJECTED" } });
+      return NextResponse.json(updated);
+    }
+
+    // تحديث البيانات المستخرجة فقط
     const invoice = await prisma.invoice.findFirst({
       where: { id, businessId: session.user.businessId, status: "PENDING_REVIEW" },
     });
-
-    if (!invoice) {
-      return NextResponse.json({ error: "الفاتورة غير موجودة أو لا يمكن رفضها" }, { status: 404 });
-    }
+    if (!invoice) return NextResponse.json({ error: "الفاتورة غير موجودة أو تم تأكيدها مسبقًا" }, { status: 404 });
 
     const updated = await prisma.invoice.update({
       where: { id },
-      data: { status: "REJECTED" },
+      data: { extractedData: body.extractedData, invoiceType: body.invoiceType },
     });
-
     return NextResponse.json(updated);
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحديث الفاتورة" }, { status: 500 });
   }
-
-  // تحديث البيانات المستخرجة فقط
-  const invoice = await prisma.invoice.findFirst({
-    where: { id, businessId: session.user.businessId, status: "PENDING_REVIEW" },
-  });
-
-  if (!invoice) return NextResponse.json({ error: "الفاتورة غير موجودة أو تم تأكيدها مسبقًا" }, { status: 404 });
-
-  const updated = await prisma.invoice.update({
-    where: { id },
-    data: { extractedData: body.extractedData, invoiceType: body.invoiceType },
-  });
-
-  return NextResponse.json(updated);
 }

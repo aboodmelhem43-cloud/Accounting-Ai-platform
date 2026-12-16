@@ -31,17 +31,20 @@ export async function GET(req: NextRequest) {
     ? (statusParam as CostJobStatus)
     : undefined;
 
-  const jobs = await prisma.costJob.findMany({
-    where: {
-      businessId: session.user.businessId,
-      ...(statusFilter ? { status: statusFilter } : {}),
-    },
-    orderBy: { startDate: "desc" },
-    take: 500,
-    include: { _count: { select: { lines: true } } },
-  });
-
-  return NextResponse.json(jobs);
+  try {
+    const jobs = await prisma.costJob.findMany({
+      where: {
+        businessId: session.user.businessId,
+        ...(statusFilter ? { status: statusFilter } : {}),
+      },
+      orderBy: { startDate: "desc" },
+      take: 500,
+      include: { _count: { select: { lines: true } } },
+    });
+    return NextResponse.json(jobs);
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل المشاريع" }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -74,6 +77,6 @@ export async function POST(req: NextRequest) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return NextResponse.json({ error: "رمز المشروع مستخدم مسبقاً" }, { status: 409 });
     }
-    throw err;
+    return NextResponse.json({ error: "خطأ في إنشاء المشروع" }, { status: 500 });
   }
 }
