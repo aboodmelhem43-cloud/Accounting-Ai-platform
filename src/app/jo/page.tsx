@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "برنامج محاسبة للأردن | متوافق مع JoFotara | ضريبة المبيعات 16% | محاسب Ai",
   description:
-    "برنامج محاسبة سحابي للشركات الأردنية. متوافق مع منظومة الفواتير الإلكترونية JoFotara وضريبة المبيعات 16%. دعم الدينار الأردني. جرّبه 35 يوماً مجاناً بدون بطاقة ائتمان.",
+    "برنامج محاسبة سحابي للشركات الأردنية. متوافق مع منظومة الفواتير الإلكترونية JoFotara وضريبة المبيعات 16%. دعم الدينار الأردني. جرّبه 14 يوماً مجاناً بطاقة بنكية مطلوبة — لن تُشحن قبل 14 يوم.",
   keywords: [
     "برنامج محاسبة الأردن",
     "برنامج محاسبة أردني",
@@ -79,7 +79,7 @@ const FAQS = [
   },
   {
     q: "هل يمكنني تجربة البرنامج مجاناً؟",
-    a: "نعم، تحصل على 35 يوماً مجانية بدون بطاقة ائتمان. يمكنك إدخال فواتيرك الحقيقية وإصدار تقاريرك المالية خلال فترة التجربة.",
+    a: "نعم، تحصل على 14 يوماً مجانية بطاقة بنكية مطلوبة — لن تُشحن قبل 14 يوم. يمكنك إدخال فواتيرك الحقيقية وإصدار تقاريرك المالية خلال فترة التجربة.",
   },
   {
     q: "ما الفرق بين محاسب Ai والبرامج الأخرى المتاحة في السوق الأردني؟",
@@ -116,13 +116,13 @@ export default function JordanLandingPage() {
         </p>
         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
           <Link href="/register" style={{ background: "#2563eb", color: "#fff", textDecoration: "none", padding: "14px 32px", borderRadius: 10, fontWeight: 700, fontSize: 16 }}>
-            ابدأ التجربة المجانية 35 يوماً
+            ابدأ التجربة المجانية 14 يوماً
           </Link>
           <Link href="/#demo" style={{ background: "#fff", color: "#374151", textDecoration: "none", padding: "14px 24px", borderRadius: 10, fontWeight: 600, fontSize: 15, border: "1px solid #d1d5db" }}>
             شاهد كيف يعمل
           </Link>
         </div>
-        <p style={{ marginTop: 14, fontSize: 13, color: "#9ca3af" }}>بدون بطاقة ائتمان · لا عقود · إلغاء في أي وقت</p>
+        <p style={{ marginTop: 14, fontSize: 13, color: "#9ca3af" }}>بطاقة بنكية مطلوبة · لن تُشحن قبل 14 يوم · إلغاء في أي وقت</p>
       </section>
 
       {/* Features */}
@@ -174,7 +174,7 @@ export default function JordanLandingPage() {
         <h2 style={{ fontSize: 24, fontWeight: 800, color: "#111827", marginBottom: 12 }}>
           ابدأ محاسبة شركتك الأردنية اليوم
         </h2>
-        <p style={{ color: "#6b7280", marginBottom: 24 }}>35 يوماً مجاناً · بدون بطاقة ائتمان · دعم كامل باللغة العربية</p>
+        <p style={{ color: "#6b7280", marginBottom: 24 }}>14 يوماً مجاناً · بطاقة بنكية مطلوبة · دعم كامل باللغة العربية</p>
         <Link href="/register" style={{ background: "#2563eb", color: "#fff", textDecoration: "none", padding: "14px 36px", borderRadius: 10, fontWeight: 700, fontSize: 16 }}>
           سجّل مجاناً الآن
         </Link>

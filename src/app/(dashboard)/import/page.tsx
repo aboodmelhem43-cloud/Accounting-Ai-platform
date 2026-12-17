@@ -455,7 +455,7 @@ export default function ImportPage() {
   const [tab, setTab] = useState<Tab>("contacts");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir={isAr ? "rtl" : "ltr"}>
       <PageAnimations />
       <div className="gsap-page-header">
         <h1 className="text-2xl font-bold text-gray-900">

@@ -34,17 +34,6 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const limitCheck = await checkInvoiceLimit(session.user.businessId);
-    if (!limitCheck.allowed) {
-      return NextResponse.json({
-        error: "plan_limit",
-        message: limitCheck.limit === 0
-          ? "انتهت فترة التجربة المجانية. يرجى الترقية للاستمرار."
-          : `وصلت للحد الأقصى (${limitCheck.limit} فاتورة/شهر). يرجى الترقية.`,
-        plan: limitCheck.plan,
-      }, { status: 403 });
-    }
-
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
     const rawInvoiceType = ((formData.get("invoiceType") as string) ?? "PURCHASE").toUpperCase();
@@ -95,17 +84,39 @@ export async function POST(req: NextRequest) {
     // استخراج البيانات بالذكاء الاصطناعي
     const extractedData = await extractInvoiceData(buffer, mediaType, session.user.country);
 
-    // حفظ الفاتورة بالحالة pending_review
-    const invoice = await prisma.invoice.create({
-      data: {
-        businessId: session.user.businessId,
-        fileUrl,
-        fileType: detectedMime,
-        extractedData: extractedData as object,
-        invoiceType,
-        status: "PENDING_REVIEW",
-      },
-    });
+    // فحص الحد وحفظ الفاتورة في معاملة واحدة لمنع حالة السباق (TOCTOU)
+    let invoice: Awaited<ReturnType<typeof prisma.invoice.create>>;
+    try {
+      invoice = await prisma.$transaction(async (tx) => {
+        const limitCheck = await checkInvoiceLimit(session.user.businessId, tx);
+        if (!limitCheck.allowed) {
+          const err = Object.assign(new Error("plan_limit"), { limit: limitCheck.limit, plan: limitCheck.plan });
+          throw err;
+        }
+        return tx.invoice.create({
+          data: {
+            businessId: session.user.businessId,
+            fileUrl,
+            fileType: detectedMime,
+            extractedData: extractedData as object,
+            invoiceType,
+            status: "PENDING_REVIEW",
+          },
+        });
+      });
+    } catch (txErr) {
+      if (txErr instanceof Error && txErr.message === "plan_limit") {
+        const { limit, plan } = txErr as Error & { limit: number; plan?: string };
+        return NextResponse.json({
+          error: "plan_limit",
+          message: limit === 0
+            ? "انتهت فترة التجربة المجانية. يرجى الترقية للاستمرار."
+            : `وصلت للحد الأقصى (${limit} فاتورة/شهر). يرجى الترقية.`,
+          plan,
+        }, { status: 403 });
+      }
+      throw txErr;
+    }
 
     return NextResponse.json({ invoiceId: invoice.id, extractedData }, { status: 201 });
   } catch (error) {

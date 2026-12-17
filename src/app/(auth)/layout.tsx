@@ -33,8 +33,8 @@ function FeaturePanel() {
       </div>
       <div className="bg-white/10 border border-white/20 rounded-xl p-4 text-sm text-blue-100 mt-10">
         ✨ {isAr
-          ? "35 يوم تجربة مجانية — بدون بطاقة ائتمان — إلغاء في أي وقت"
-          : "35-day free trial — no credit card — cancel anytime"}
+          ? "14 يوم تجربة مجانية — بطاقة بنكية مطلوبة — لن تُشحن قبل انتهاء التجربة — إلغاء في أي وقت"
+          : "14-day free trial — card required — no charge until trial ends — cancel anytime"}
       </div>
     </div>
   );
