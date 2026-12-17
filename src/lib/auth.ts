@@ -17,7 +17,7 @@ interface ClientBusiness {
 
 function effectiveTrialEnd(trialEndsAt: Date | null, createdAt: Date): Date {
   const fromCreated = new Date(createdAt);
-  fromCreated.setDate(fromCreated.getDate() + 35);
+  fromCreated.setDate(fromCreated.getDate() + 14);
   if (!trialEndsAt) return fromCreated;
   return new Date(trialEndsAt) > fromCreated ? new Date(trialEndsAt) : fromCreated;
 }

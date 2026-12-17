@@ -25,7 +25,7 @@ export async function GET() {
 
   const effectiveTrialEnd = (() => {
     const fromCreated = new Date(business.createdAt);
-    fromCreated.setDate(fromCreated.getDate() + 35);
+    fromCreated.setDate(fromCreated.getDate() + 14);
     if (!business.trialEndsAt) return fromCreated;
     return new Date(business.trialEndsAt) > fromCreated ? new Date(business.trialEndsAt) : fromCreated;
   })();

@@ -493,7 +493,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>الإجابة على الأسئلة المالية:</strong> اسأله "ما هو صافي ربحي هذا الشهر؟" واحصل على الجواب فوراً</li>
 </ul>
 <h2>لماذا محاسب Ai؟</h2>
-<p>مبني من الأساس للسوق العربي مع دعم ZATCA وETA وJoFotara. جرّب 35 يوماً مجاناً.</p>`,
+<p>مبني من الأساس للسوق العربي مع دعم ZATCA وETA وJoFotara. جرّب 14 يوماً مجاناً.</p>`,
       en: `<h2>AI Accounting Is No Longer the Future — It's Now</h2>
 <p>Businesses across Saudi Arabia, Egypt, UAE, and Jordan are saving 5–10 hours per week by switching to AI-powered accounting software. Instead of typing invoice data manually, uploading a photo is enough. Instead of asking your accountant for a profit figure, you ask the chatbot. The technology has matured — and the results are measurable.</p>
 
@@ -535,7 +535,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>A small trading company in Riyadh with 200 invoices per month spent roughly 20 hours on manual data entry. With AI invoice scanning, this dropped to under 3 hours — a 85% reduction. At SAR 50/hour for a bookkeeper, that's SAR 850 saved monthly — more than the software subscription cost.</p>
 
 <h2>Getting Started</h2>
-<p>If you're evaluating AI accounting software for your Middle East business, start with a free trial. MohasabAI offers 35 days free — no credit card required — with full access to AI invoice scanning, the financial assistant, and all reports. <a href="/register">Start your free trial today</a>.</p>`,
+<p>If you're evaluating AI accounting software for your Middle East business, start with a free trial. MohasabAI offers a 14-day free trial — card required upfront, no charge until the trial ends — with full access to AI invoice scanning, the financial assistant, and all reports. <a href="/register">Start your free trial today</a>.</p>`,
     },
   },
   {
@@ -579,7 +579,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <table>
 <thead><tr><th>Software</th><th>ZATCA Support</th><th>Arabic UI</th><th>AI Features</th><th>Trial</th></tr></thead>
 <tbody>
-<tr><td><strong>MohasabAI</strong></td><td>✅ Full Phase 1 & 2</td><td>✅ Native</td><td>✅ Invoice scanning + chat</td><td>35 days free</td></tr>
+<tr><td><strong>MohasabAI</strong></td><td>✅ Full Phase 1 & 2</td><td>✅ Native</td><td>✅ Invoice scanning + chat</td><td>14 days free</td></tr>
 <tr><td>QuickBooks</td><td>❌</td><td>❌ Translated</td><td>Limited</td><td>30 days</td></tr>
 <tr><td>Zoho Books</td><td>Partial</td><td>Partial</td><td>Limited</td><td>14 days</td></tr>
 <tr><td>Odoo</td><td>Via module</td><td>✅</td><td>Limited</td><td>Free tier</td></tr>
@@ -591,7 +591,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>The AI invoice scanner reads Arabic supplier invoices with high accuracy, automatically extracting VAT amounts, supplier tax numbers, and line items — eliminating the most time-consuming part of bookkeeping for most Saudi SMEs.</p>
 
 <h2>Free Trial — No Credit Card Required</h2>
-<p>MohasabAI offers a 35-day free trial with full access to all features including ZATCA invoicing, the AI assistant, financial reports, and bank reconciliation. <a href="/register">Start your Saudi Arabia free trial today</a> or <a href="/sa">learn more about MohasabAI for Saudi Arabia</a>.</p>`,
+<p>MohasabAI offers a 14-day free trial with full access to all features including ZATCA invoicing, the AI assistant, financial reports, and bank reconciliation. <a href="/register">Start your Saudi Arabia free trial today</a> or <a href="/sa">learn more about MohasabAI for Saudi Arabia</a>.</p>`,
     },
   },
   {
@@ -637,7 +637,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h2>MohasabAI for MENA Startups</h2>
 <p><strong>MohasabAI</strong> is designed precisely for this use case: an Arab-market startup that needs professional accounting without a full-time CFO. Features that matter most to founders:</p>
 <ul>
-  <li>Start on the free trial — no credit card, no commitment</li>
+  <li>Start on the free trial — card required, cancel anytime</li>
   <li>AI invoice scanner eliminates manual data entry from day one</li>
   <li>Financial statements always available for investor due diligence</li>
   <li>ZATCA / ETA / JoFotara compliance built in</li>
@@ -646,7 +646,7 @@ export const BLOG_POSTS: BlogPost[] = [
 </ul>
 
 <h2>Pricing for Startups</h2>
-<p>MohasabAI's Starter plan covers everything most pre-Series A startups need. The 35-day free trial gives enough time to properly evaluate the platform before committing. <a href="/pricing">See pricing</a> or <a href="/register">start your free trial now</a>.</p>`,
+<p>MohasabAI's Starter plan covers everything most pre-Series A startups need. The 14-day free trial gives enough time to properly evaluate the platform before committing. <a href="/pricing">See pricing</a> or <a href="/register">start your free trial now</a>.</p>`,
     },
   },
   {
@@ -708,7 +708,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>The AI invoice scanner reads Arabic invoices (common in both markets) with high accuracy, cutting data entry time dramatically for businesses that receive large volumes of supplier invoices.</p>
 
 <h2>Start Free — UAE or Egypt</h2>
-<p>MohasabAI offers a 35-day free trial with no credit card required. Choose your country at setup and get a fully configured accounting environment for your market. <a href="/ae">MohasabAI for UAE</a> · <a href="/eg">MohasabAI for Egypt</a> · <a href="/register">Start your free trial</a>.</p>`,
+<p>MohasabAI offers a 14-day free trial — card required, no charge until the trial ends. Choose your country at setup and get a fully configured accounting environment for your market. <a href="/ae">MohasabAI for UAE</a> · <a href="/eg">MohasabAI for Egypt</a> · <a href="/register">Start your free trial</a>.</p>`,
     },
   },
   // ─── ARABIC-SLUG ARTICLES ───
@@ -735,10 +735,10 @@ export const BLOG_POSTS: BlogPost[] = [
 <tr><td>فاتورة ZATCA</td><td>❌</td><td>❌</td><td>✅</td></tr>
 <tr><td>فاتورة ETA (مصر)</td><td>❌</td><td>❌</td><td>✅</td></tr>
 <tr><td>ذكاء اصطناعي لقراءة الفواتير</td><td>❌</td><td>❌</td><td>✅</td></tr>
-<tr><td>تجربة مجانية</td><td>30 يوم</td><td>14 يوم</td><td>35 يوم</td></tr>
+<tr><td>تجربة مجانية</td><td>30 يوم</td><td>14 يوم</td><td>14 يوم</td></tr>
 </tbody></table>
 <h2>الخلاصة</h2>
-<p>إذا كنت تبحث عن بديل يفهم السوق العربي فعلاً، فإن <strong>محاسب Ai</strong> هو الخيار الأنسب. <a href="/register">جرّبه مجاناً 35 يوماً</a>.</p>`,
+<p>إذا كنت تبحث عن بديل يفهم السوق العربي فعلاً، فإن <strong>محاسب Ai</strong> هو الخيار الأنسب. <a href="/register">جرّبه مجاناً 14 يوماً</a>.</p>`,
       en: `<h2>Why Arab Business Owners Seek a QuickBooks Alternative</h2>
 <p>QuickBooks is popular globally but fails Arab users: no native Arabic UI, no ZATCA/ETA compliance, USD-only pricing, English-only support.</p>
 <h2>Quick Comparison</h2>
@@ -751,7 +751,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <tr><td>Free Trial</td><td>30 days</td><td>14 days</td><td>35 days</td></tr>
 </tbody></table>
 <h2>Conclusion</h2>
-<p>For a QuickBooks alternative that genuinely understands the Arab market, <strong>MohasabAI</strong> is the right choice. <a href="/register">Try it free for 35 days</a>.</p>`,
+<p>For a QuickBooks alternative that genuinely understands the Arab market, <strong>MohasabAI</strong> is the right choice. <a href="/register">Try it free for 14 days</a>.</p>`,
     },
   },
   {

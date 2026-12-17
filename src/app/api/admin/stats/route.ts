@@ -38,7 +38,7 @@ export async function GET() {
   threeYearsAgo.setDate(1);
   threeYearsAgo.setHours(0, 0, 0, 0);
 
-  const trialCutoff = new Date(now.getTime() - 35 * 24 * 60 * 60 * 1000);
+  const trialCutoff = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
   const [
     totalBusinesses,

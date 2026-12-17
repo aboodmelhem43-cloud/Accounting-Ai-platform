@@ -178,12 +178,12 @@ export default async function BlogPostPage({
         <div className="mt-6 bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-8 text-center text-white">
           <div className="text-4xl mb-3">🚀</div>
           <h2 className="text-xl font-bold mb-2">
-            {isAr ? "جرّب محاسب Ai مجاناً — 35 يوماً" : "Try MohasabAi free for 35 days"}
+            {isAr ? "جرّب محاسب Ai مجاناً — 14 يوماً" : "Try MohasabAi free for 14 days"}
           </h2>
           <p className="text-blue-100 text-sm mb-6 max-w-md mx-auto">
             {isAr
-              ? "بدون بطاقة ائتمان. قراءة فواتير بالذكاء الاصطناعي، قوائم مالية فورية، ومساعد مالي ذكي — كل شيء جاهز من اليوم الأول."
-              : "No credit card required. AI invoice scanning, real-time financial statements, and a financial AI assistant — all ready from day one."}
+              ? "بطاقة بنكية مطلوبة — لن تُشحن قبل 14 يوم. قراءة فواتير بالذكاء الاصطناعي، قوائم مالية فورية، ومساعد مالي ذكي — كل شيء جاهز من اليوم الأول."
+              : "Card required — no charge before 14 days. AI invoice scanning, real-time financial statements, and a financial AI assistant — all ready from day one."}
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
             <Link

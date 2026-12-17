@@ -24,10 +24,13 @@ export async function POST(
     return NextResponse.json({ error: "الفاتورة غير موجودة أو لا يمكن رفضها" }, { status: 404 });
   }
 
-  const updated = await prisma.invoice.update({
-    where: { id },
-    data: { status: "REJECTED", ...(reason ? { rejectionReason: reason } : {}) },
-  });
-
-  return NextResponse.json({ status: updated.status });
+  try {
+    const updated = await prisma.invoice.update({
+      where: { id },
+      data: { status: "REJECTED", ...(reason ? { rejectionReason: reason } : {}) },
+    });
+    return NextResponse.json({ status: updated.status });
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحديث الفاتورة" }, { status: 500 });
+  }
 }

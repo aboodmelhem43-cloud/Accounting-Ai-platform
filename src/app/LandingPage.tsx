@@ -53,8 +53,8 @@ const STEPS = [
   {
     num: "01",
     icon: "🏢",
-    ar: { title: "أنشئ حسابك", desc: "سجّل منشأتك في دقيقتين. لا بطاقة ائتمان، لا إعداد معقد. حدّد بلدك ويُضبط كل شيء تلقائياً." },
-    en: { title: "Create your account", desc: "Register your business in 2 minutes. No credit card, no complex setup. Pick your country and everything is auto-configured." },
+    ar: { title: "أنشئ حسابك", desc: "سجّل منشأتك في دقيقتين. 14 يوم مجاناً مع كل خطة — لا إعداد معقد. حدّد بلدك ويُضبط كل شيء تلقائياً." },
+    en: { title: "Create your account", desc: "Register your business in 2 minutes. Card required, no complex setup. Pick your country and everything is auto-configured." },
   },
   {
     num: "02",
@@ -196,7 +196,7 @@ export default function LandingPage({ pricingData }: { pricingData: PricingPlan[
           <FadeIn direction="down" delay={0}>
             <div className="lp-badge mb-6">
               <div className="lp-badge-dot" />
-              {isAr ? "35 يوم تجربة مجانية — بدون بطاقة ائتمان" : "35-day free trial — no credit card required"}
+              {isAr ? "14 يوم تجربة مجانية — لن تُشحن قبل انتهاء التجربة" : "14-day free trial — no charge until trial ends"}
             </div>
           </FadeIn>
 
@@ -435,7 +435,7 @@ export default function LandingPage({ pricingData }: { pricingData: PricingPlan[
                 {isAr ? "خطط واضحة بدون مفاجآت" : "Simple, transparent pricing"}
               </h2>
               <p className="mt-3 text-base" style={{ color: "var(--lp-fg2)" }}>
-                {isAr ? "ابدأ مجاناً 35 يوماً — لا بطاقة ائتمان مطلوبة" : "Start free for 35 days — no credit card required"}
+                {isAr ? "14 يوم مجاناً مع كل خطة — بطاقة مطلوبة — لن تُشحن قبل انتهاء التجربة" : "14 days free on every plan — card required — no charge until trial ends"}
               </p>
             </div>
           </FadeIn>
@@ -564,8 +564,8 @@ export default function LandingPage({ pricingData }: { pricingData: PricingPlan[
             </p>
             <div className="flex justify-center flex-wrap gap-2 mb-9">
               {[
-                { ar: "35 يوماً مجاناً", en: "35 days free" },
-                { ar: "لا بطاقة ائتمان", en: "No credit card" },
+                { ar: "14 يوماً مجاناً", en: "14 days free" },
+                { ar: "بطاقة بنكية مطلوبة", en: "Card required" },
                 { ar: "إلغاء في أي وقت", en: "Cancel anytime" },
               ].map(pill => (
                 <div key={pill.en} className="lp-pill">
@@ -575,7 +575,7 @@ export default function LandingPage({ pricingData }: { pricingData: PricingPlan[
               ))}
             </div>
             <Link href="/register" className="lp-btn-hero solid" style={{ fontSize: 16, padding: "16px 36px" }}>
-              {isAr ? "ابدأ تجربتك المجانية — 35 يوم →" : "Start Your Free Trial — 35 Days →"}
+              {isAr ? "ابدأ تجربتك المجانية — 14 يوم →" : "Start Your Free Trial — 14 Days →"}
             </Link>
           </FadeIn>
         </div>

@@ -110,10 +110,10 @@ export default async function BlogPage() {
       {/* CTA */}
       <div className="bg-blue-50 border-t border-blue-100 py-14 text-center px-4">
         <h2 className="text-2xl font-bold text-gray-900 mb-3">
-          {isAr ? "جرّب محاسب Ai مجاناً لمدة 35 يوماً" : "Try MohasabAi free for 35 days"}
+          {isAr ? "جرّب محاسب Ai مجاناً لمدة 14 يوماً" : "Try MohasabAi free for 14 days"}
         </h2>
         <p className="text-gray-500 mb-6 text-sm">
-          {isAr ? "بدون بطاقة ائتمان — إلغاء في أي وقت" : "No credit card — cancel anytime"}
+          {isAr ? "بطاقة بنكية مطلوبة — لن تُشحن قبل 14 يوم — إلغاء في أي وقت" : "Card required — no charge for 14 days — cancel anytime"}
         </p>
         <Link href="/register" className="btn-primary">
           {isAr ? "ابدأ الآن" : "Get Started"}
