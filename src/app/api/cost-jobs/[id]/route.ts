@@ -56,11 +56,21 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!parsed.success) return NextResponse.json({ error: "بيانات غير صالحة", details: parsed.error.flatten() }, { status: 400 });
 
   try {
-    const { endDate, ...rest } = parsed.data;
+    const { endDate, status: newStatus, ...rest } = parsed.data;
+
+    // منع الانتقال من CANCELLED إلى أي حالة أخرى (لا يمكن إعادة فتح مشروع ملغى)
+    if (newStatus !== undefined) {
+      const current = await prisma.costJob.findUnique({ where: { id }, select: { status: true } });
+      if (current?.status === "CANCELLED" && newStatus !== "CANCELLED") {
+        return NextResponse.json({ error: "لا يمكن تغيير حالة مشروع ملغى" }, { status: 409 });
+      }
+    }
+
     const updated = await prisma.costJob.update({
       where: { id },
       data: {
         ...rest,
+        ...(newStatus !== undefined ? { status: newStatus } : {}),
         ...(endDate !== undefined ? { endDate: new Date(endDate) } : {}),
       },
     });

@@ -58,7 +58,20 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   });
   if (!existing) return NextResponse.json({ error: "غير موجود" }, { status: 404 });
 
-  await prisma.contact.delete({ where: { id } });
+  // منع الحذف إذا كان مرتبطاً بفواتير
+  const linkedInvoice = await prisma.invoice.findFirst({ where: { contactId: id } });
+  if (linkedInvoice) {
+    return NextResponse.json(
+      { error: "لا يمكن حذف جهة الاتصال لأنها مرتبطة بفواتير" },
+      { status: 409 }
+    );
+  }
+
+  try {
+    await prisma.contact.delete({ where: { id } });
+  } catch {
+    return NextResponse.json({ error: "خطأ في حذف جهة الاتصال" }, { status: 500 });
+  }
 
   return NextResponse.json({ success: true });
 }
