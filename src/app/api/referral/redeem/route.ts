@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
 
   let parsed: { businessId?: unknown; code?: unknown };
   try { parsed = await req.json(); } catch { return NextResponse.json({ error: "Invalid request" }, { status: 400 }); }
-  const businessId = typeof parsed.businessId === "string" ? parsed.businessId : "";
+  const businessId = typeof parsed.businessId === "string" ? parsed.businessId.slice(0, 100) : "";
   const code = typeof parsed.code === "string" ? parsed.code.slice(0, 30) : "";
 
   if (!businessId || !code) {
@@ -83,7 +83,8 @@ export async function POST(req: NextRequest) {
     if (err instanceof AlreadyRedeemedError) {
       return NextResponse.json({ error: "Referral code already redeemed" }, { status: 409 });
     }
-    throw err;
+    console.error("[referral/redeem]", err);
+    return NextResponse.json({ error: "Failed to redeem referral code" }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
