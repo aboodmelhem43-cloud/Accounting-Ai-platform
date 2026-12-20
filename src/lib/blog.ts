@@ -748,7 +748,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <tr><td>ZATCA Invoice</td><td>❌</td><td>❌</td><td>✅</td></tr>
 <tr><td>ETA Invoice (Egypt)</td><td>❌</td><td>❌</td><td>✅</td></tr>
 <tr><td>AI Invoice Reading</td><td>❌</td><td>❌</td><td>✅</td></tr>
-<tr><td>Free Trial</td><td>30 days</td><td>14 days</td><td>35 days</td></tr>
+<tr><td>Free Trial</td><td>30 days</td><td>14 days</td><td>14 days</td></tr>
 </tbody></table>
 <h2>Conclusion</h2>
 <p>For a QuickBooks alternative that genuinely understands the Arab market, <strong>MohasabAI</strong> is the right choice. <a href="/register">Try it free for 14 days</a>.</p>`,
