@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkActivePlan } from "@/lib/plans";
 import { detectMimeType } from "@/lib/file-magic";
 import path from "path";
 import fs from "fs/promises";
@@ -19,6 +20,10 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
   const businessId = session.user.businessId;
+
+  if (!await checkActivePlan(businessId)) {
+    return NextResponse.json({ error: "plan_expired", message: "انتهت فترة التجربة المجانية. يرجى الترقية للاستمرار." }, { status: 403 });
+  }
 
   try {
     const formData = await req.formData();

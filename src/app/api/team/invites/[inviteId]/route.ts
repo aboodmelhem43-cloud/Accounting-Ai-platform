@@ -23,6 +23,11 @@ export async function DELETE(
 
   if (!invite) return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
 
-  await prisma.invite.delete({ where: { id: inviteId } });
+  try {
+    await prisma.invite.delete({ where: { id: inviteId } });
+  } catch (err) {
+    console.error("[team/invites] delete error:", err);
+    return NextResponse.json({ error: "فشل في إلغاء الدعوة" }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }

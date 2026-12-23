@@ -19,6 +19,7 @@ export async function GET(_req: NextRequest) {
 
   const businessId = session.user.businessId;
 
+  try {
   const [accounts, journalEntries, invoices, contacts, bankAccounts] = await Promise.all([
     prisma.account.findMany({
       where: { businessId },
@@ -161,4 +162,8 @@ export async function GET(_req: NextRequest) {
       "Content-Disposition": `attachment; filename="business-data-${new Date().toISOString().slice(0, 10)}.xlsx"`,
     },
   });
+  } catch (err) {
+    console.error("[export] error:", err);
+    return NextResponse.json({ error: "فشل في تصدير البيانات" }, { status: 500 });
+  }
 }

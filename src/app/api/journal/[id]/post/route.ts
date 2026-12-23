@@ -34,15 +34,21 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "الفترة المحاسبية مقفلة — لا يمكن ترحيل قيود عليها" }, { status: 409 });
   }
 
-  const updated = await prisma.journalEntry.update({
-    where: { id },
-    data: {
-      status: "POSTED",
-      reviewedById: session.user.id,
-      reviewedAt: new Date(),
-      updatedById: session.user.id,
-    },
-  });
+  let updated: { status: string };
+  try {
+    updated = await prisma.journalEntry.update({
+      where: { id },
+      data: {
+        status: "POSTED",
+        reviewedById: session.user.id,
+        reviewedAt: new Date(),
+        updatedById: session.user.id,
+      },
+    });
+  } catch (err) {
+    console.error("[journal/post] DB error:", err);
+    return NextResponse.json({ error: "فشل في ترحيل القيد" }, { status: 500 });
+  }
 
   await logAudit({
     businessId: session.user.businessId,
@@ -53,7 +59,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     entity: "JournalEntry",
     entityId: id,
     description: `ترحيل مباشر للقيد: ${entry.description}`,
-  });
+  }).catch((e) => console.error("[journal/post] audit log failed:", e));
 
   return NextResponse.json({ status: updated.status });
 }

@@ -30,6 +30,11 @@ export async function DELETE(
     return NextResponse.json({ error: "Cannot remove another owner" }, { status: 400 });
   }
 
-  await prisma.user.delete({ where: { id: userId } });
+  try {
+    await prisma.user.delete({ where: { id: userId } });
+  } catch (err) {
+    console.error("[team/users] delete error:", err);
+    return NextResponse.json({ error: "فشل في حذف المستخدم" }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }

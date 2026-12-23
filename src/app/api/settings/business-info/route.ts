@@ -11,11 +11,16 @@ export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
-  const business = await prisma.business.findUnique({
-    where: { id: session.user.businessId },
-    select: { name: true, country: true, baseCurrency: true, taxNumber: true, address: true, phone: true, logo: true, defaultPaymentTerms: true, invoiceNumberPrefix: true, invoiceNumberSeed: true },
-  });
+  try {
+    const business = await prisma.business.findUnique({
+      where: { id: session.user.businessId },
+      select: { name: true, country: true, baseCurrency: true, taxNumber: true, address: true, phone: true, logo: true, defaultPaymentTerms: true, invoiceNumberPrefix: true, invoiceNumberSeed: true },
+    });
 
-  const compliance = toInvoiceCompliance(getComplianceModule(business?.country ?? "EG"));
-  return NextResponse.json({ ...(business ?? {}), compliance });
+    const compliance = toInvoiceCompliance(getComplianceModule(business?.country ?? "EG"));
+    return NextResponse.json({ ...(business ?? {}), compliance });
+  } catch (err) {
+    console.error("[settings/business-info] DB error:", err);
+    return NextResponse.json({ error: "فشل في جلب بيانات المنشأة" }, { status: 500 });
+  }
 }

@@ -60,8 +60,21 @@ export async function POST(
     const nextRun = advanceDate(template.nextRunDate, template.frequency, template.dayOfMonth);
     const shouldDeactivate = !!(template.endDate && nextRun > template.endDate);
 
-    // Atomic: create entry and advance nextRunDate together — if either fails, neither commits
+    // Atomic: advance nextRunDate first with an optimistic concurrency check (updateMany only
+    // matches when nextRunDate is still what we read above). If count=0 a concurrent request
+    // already ran this period — bail out with 409 instead of creating a duplicate entry.
     const entry = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.recurringTemplate.updateMany({
+        where: { id, nextRunDate: template.nextRunDate },
+        data: {
+          nextRunDate: nextRun,
+          ...(shouldDeactivate ? { isActive: false } : {}),
+        },
+      });
+      if (claimed.count === 0) {
+        throw Object.assign(new Error("already_run"), { code: "ALREADY_RUN" });
+      }
+
       const je = await createJournalEntry({
         businessId: session.user.businessId,
         userId: session.user.id,
@@ -72,19 +85,14 @@ export async function POST(
         lines,
       }, tx);
 
-      await tx.recurringTemplate.update({
-        where: { id },
-        data: {
-          nextRunDate: nextRun,
-          ...(shouldDeactivate ? { isActive: false } : {}),
-        },
-      });
-
       return je;
     });
 
     return NextResponse.json({ entryId: entry.id, nextRunDate: nextRun });
   } catch (err) {
+    if (err instanceof Error && (err as Error & { code?: string }).code === "ALREADY_RUN") {
+      return NextResponse.json({ error: "تم تشغيل هذا القالب بالفعل لهذه الفترة" }, { status: 409 });
+    }
     if (err instanceof LedgerError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }

@@ -23,16 +23,22 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "لا يمكن تقديم هذا القيد للمراجعة" }, { status: 400 });
   }
 
-  const updated = await prisma.journalEntry.update({
-    where: { id },
-    data: {
-      status: "PENDING_REVIEW",
-      submittedById: session.user.id,
-      submittedAt: new Date(),
-      updatedById: session.user.id,
-      rejectionReason: null,
-    },
-  });
+  let updated: { status: string };
+  try {
+    updated = await prisma.journalEntry.update({
+      where: { id },
+      data: {
+        status: "PENDING_REVIEW",
+        submittedById: session.user.id,
+        submittedAt: new Date(),
+        updatedById: session.user.id,
+        rejectionReason: null,
+      },
+    });
+  } catch (err) {
+    console.error("[journal/submit] DB error:", err);
+    return NextResponse.json({ error: "فشل في تقديم القيد" }, { status: 500 });
+  }
 
   await logAudit({
     businessId: session.user.businessId,
@@ -43,18 +49,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     entity: "JournalEntry",
     entityId: id,
     description: `تقديم القيد للمراجعة: ${entry.description}`,
-  });
+  }).catch((e) => console.error("[journal/submit] audit log failed:", e));
 
   // إرسال إشعار بالبريد الإلكتروني للمالك
   const owner = await prisma.user.findFirst({
     where: { businessId: session.user.businessId, role: "OWNER" },
     select: { id: true, email: true },
-  });
+  }).catch(() => null);
   const business = await prisma.business.findUnique({
     where: { id: session.user.businessId },
     select: { name: true },
-  });
-  if (owner?.email && await isEmailEnabled(owner.id, "jvSubmitted")) {
+  }).catch(() => null);
+  if (owner?.email && await isEmailEnabled(owner.id, "jvSubmitted").catch(() => false)) {
     sendJvSubmittedEmail({
       ownerEmail: owner.email,
       accountantName: session.user.name ?? session.user.email,
