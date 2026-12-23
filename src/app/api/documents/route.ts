@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
 
+  try {
   const [documents, total] = await Promise.all([
     prisma.storedDocument.findMany({
       where: { businessId: session.user.businessId },
@@ -32,4 +33,8 @@ export async function GET(req: NextRequest) {
     page,
     pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
   });
+  } catch (err) {
+    console.error("[documents GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

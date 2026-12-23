@@ -27,19 +27,24 @@ export async function GET(req: NextRequest) {
     status: status === "ALL" ? undefined : status,
   };
 
-  const [events, total] = await Promise.all([
-    prisma.salesEvent.findMany({
-      where,
-      orderBy: { occurredAt: "desc" },
-      skip: (page - 1) * limit,
-      take: limit,
-      include: {
-        integration: { select: { id: true, name: true, platform: true } },
-        journalEntry: { select: { id: true, status: true } },
-      },
-    }),
-    prisma.salesEvent.count({ where }),
-  ]);
+  try {
+    const [events, total] = await Promise.all([
+      prisma.salesEvent.findMany({
+        where,
+        orderBy: { occurredAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          integration: { select: { id: true, name: true, platform: true } },
+          journalEntry: { select: { id: true, status: true } },
+        },
+      }),
+      prisma.salesEvent.count({ where }),
+    ]);
 
-  return NextResponse.json({ events, total, page, pages: Math.ceil(total / limit) });
+    return NextResponse.json({ events, total, page, pages: Math.ceil(total / limit) });
+  } catch (err) {
+    console.error("[sales-sync GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

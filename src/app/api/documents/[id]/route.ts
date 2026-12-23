@@ -15,9 +15,13 @@ export async function DELETE(
   const { id } = await params;
   const businessId = session.user.businessId;
 
-  await prisma.storedDocument.deleteMany({
-    where: { id, businessId },
-  });
-
-  return NextResponse.json({ ok: true });
+  try {
+    await prisma.storedDocument.deleteMany({
+      where: { id, businessId },
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[documents/[id] DELETE]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

@@ -12,27 +12,32 @@ export async function GET() {
 
   const userId = session.user.id;
 
-  const accesses = await prisma.bookkeeperAccess.findMany({
-    where: { userId, status: "ACTIVE" },
-    include: {
-      business: {
-        select: {
-          id: true, name: true, country: true, baseCurrency: true, plan: true,
+  try {
+    const accesses = await prisma.bookkeeperAccess.findMany({
+      where: { userId, status: "ACTIVE" },
+      include: {
+        business: {
+          select: {
+            id: true, name: true, country: true, baseCurrency: true, plan: true,
+          },
         },
       },
-    },
-    orderBy: { grantedAt: "asc" },
-  });
+      orderBy: { grantedAt: "asc" },
+    });
 
-  return NextResponse.json({
-    clients: accesses.map((a) => ({
-      accessId: a.id,
-      businessId: a.business.id,
-      businessName: a.business.name,
-      country: a.business.country,
-      currency: a.business.baseCurrency,
-      plan: a.business.plan,
-      grantedAt: a.grantedAt,
-    })),
-  });
+    return NextResponse.json({
+      clients: accesses.map((a) => ({
+        accessId: a.id,
+        businessId: a.business.id,
+        businessName: a.business.name,
+        country: a.business.country,
+        currency: a.business.baseCurrency,
+        plan: a.business.plan,
+        grantedAt: a.grantedAt,
+      })),
+    });
+  } catch (err) {
+    console.error("[bookkeeper/clients GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

@@ -10,6 +10,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
   const { id } = await params;
+  try {
   const job = await prisma.costJob.findUnique({ where: { id } });
   if (!job || job.businessId !== session.user.businessId) {
     return NextResponse.json({ error: "غير موجود" }, { status: 404 });
@@ -109,4 +110,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     budgetVariance,
     linesByCategory,
   });
+  } catch (err) {
+    console.error("[cost-jobs/[id]/report GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

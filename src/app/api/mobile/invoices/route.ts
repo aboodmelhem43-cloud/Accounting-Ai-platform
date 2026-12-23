@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
     ...(statusFilter ? { status: statusFilter as import("@prisma/client").InvoiceStatus } : {}),
   };
 
+  try {
   const [invoices, total, business] = await Promise.all([
     prisma.invoice.findMany({
       where,
@@ -59,4 +60,8 @@ export async function GET(req: NextRequest) {
   });
 
   return NextResponse.json({ invoices: mapped, total, page, pages: Math.ceil(total / limit) });
+  } catch (err) {
+    console.error("[mobile/invoices GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

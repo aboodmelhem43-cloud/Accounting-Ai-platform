@@ -26,6 +26,7 @@ export async function GET(req: NextRequest) {
     ...(statusFilter ? { status: statusFilter } : {}),
   };
 
+  try {
   const [entries, total, business] = await Promise.all([
     prisma.journalEntry.findMany({
       where,
@@ -55,4 +56,8 @@ export async function GET(req: NextRequest) {
   }));
 
   return NextResponse.json({ entries: mapped, total, page, pages: Math.ceil(total / limit) });
+  } catch (err) {
+    console.error("[mobile/journal GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

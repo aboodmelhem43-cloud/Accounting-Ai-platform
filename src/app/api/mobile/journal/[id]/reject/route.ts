@@ -24,34 +24,39 @@ export async function POST(
   const { reason } = rejectParsed.data;
 
   const { id } = await params;
-  const entry = await prisma.journalEntry.findFirst({
-    where: { id, businessId: token.businessId },
-  });
+  try {
+    const entry = await prisma.journalEntry.findFirst({
+      where: { id, businessId: token.businessId },
+    });
 
-  if (!entry) return NextResponse.json({ error: "القيد غير موجود" }, { status: 404 });
-  if (entry.status !== "PENDING_REVIEW") {
-    return NextResponse.json({ error: "القيد ليس بانتظار المراجعة" }, { status: 400 });
+    if (!entry) return NextResponse.json({ error: "القيد غير موجود" }, { status: 404 });
+    if (entry.status !== "PENDING_REVIEW") {
+      return NextResponse.json({ error: "القيد ليس بانتظار المراجعة" }, { status: 400 });
+    }
+
+    const updated = await prisma.journalEntry.update({
+      where: { id },
+      data: {
+        status: "REJECTED",
+        reviewedById: token.sub,
+        reviewedAt: new Date(),
+        updatedById: token.sub,
+        rejectionReason: reason,
+      },
+    });
+
+    await logAudit({
+      businessId: token.businessId,
+      userId: token.sub,
+      action: "REJECT",
+      entity: "JournalEntry",
+      entityId: id,
+      description: `رفض القيد (mobile): ${entry.description} — السبب: ${reason}`,
+    });
+
+    return NextResponse.json({ status: updated.status });
+  } catch (err) {
+    console.error("[mobile/journal/[id]/reject POST]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
   }
-
-  const updated = await prisma.journalEntry.update({
-    where: { id },
-    data: {
-      status: "REJECTED",
-      reviewedById: token.sub,
-      reviewedAt: new Date(),
-      updatedById: token.sub,
-      rejectionReason: reason,
-    },
-  });
-
-  await logAudit({
-    businessId: token.businessId,
-    userId: token.sub,
-    action: "REJECT",
-    entity: "JournalEntry",
-    entityId: id,
-    description: `رفض القيد (mobile): ${entry.description} — السبب: ${reason}`,
-  });
-
-  return NextResponse.json({ status: updated.status });
 }

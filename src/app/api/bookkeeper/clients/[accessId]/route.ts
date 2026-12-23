@@ -17,24 +17,29 @@ export async function DELETE(
   const userId = session.user.id;
   const businessId = session.user.businessId;
 
-  const access = await prisma.bookkeeperAccess.findUnique({
-    where: { id: accessId },
-  });
+  try {
+    const access = await prisma.bookkeeperAccess.findUnique({
+      where: { id: accessId },
+    });
 
-  if (!access) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!access) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  // Allow: the bookkeeper themselves, OR the business owner
-  const isOwnAccess = access.userId === userId;
-  const isBusinessOwner = access.businessId === businessId && session.user.role === "OWNER";
+    // Allow: the bookkeeper themselves, OR the business owner
+    const isOwnAccess = access.userId === userId;
+    const isBusinessOwner = access.businessId === businessId && session.user.role === "OWNER";
 
-  if (!isOwnAccess && !isBusinessOwner) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!isOwnAccess && !isBusinessOwner) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    await prisma.bookkeeperAccess.update({
+      where: { id: accessId },
+      data: { status: "REVOKED" },
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[bookkeeper/clients/[accessId] DELETE]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
   }
-
-  await prisma.bookkeeperAccess.update({
-    where: { id: accessId },
-    data: { status: "REVOKED" },
-  });
-
-  return NextResponse.json({ ok: true });
 }

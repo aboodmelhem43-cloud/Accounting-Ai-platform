@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
 
   const businessId = token.businessId;
 
+  try {
   const now        = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
@@ -87,4 +88,8 @@ export async function GET(req: NextRequest) {
     pendingInvoices,
     pendingJournalEntries,
   });
+  } catch (err) {
+    console.error("[mobile/dashboard GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

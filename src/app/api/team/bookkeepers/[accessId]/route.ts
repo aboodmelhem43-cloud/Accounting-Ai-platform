@@ -19,16 +19,21 @@ export async function DELETE(
   const { accessId } = await params;
   const { businessId } = session.user;
 
-  const access = await prisma.bookkeeperAccess.findFirst({
-    where: { id: accessId, businessId },
-  });
+  try {
+    const access = await prisma.bookkeeperAccess.findFirst({
+      where: { id: accessId, businessId },
+    });
 
-  if (!access) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!access) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  await prisma.bookkeeperAccess.update({
-    where: { id: accessId },
-    data: { status: "REVOKED" },
-  });
+    await prisma.bookkeeperAccess.update({
+      where: { id: accessId },
+      data: { status: "REVOKED" },
+    });
 
-  return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[team/bookkeepers DELETE]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

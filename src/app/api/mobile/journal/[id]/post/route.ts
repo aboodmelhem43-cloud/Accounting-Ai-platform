@@ -15,6 +15,7 @@ export async function POST(
   }
 
   const { id } = await params;
+  try {
   const entry = await prisma.journalEntry.findFirst({
     where: { id, businessId: token.businessId },
   });
@@ -53,4 +54,8 @@ export async function POST(
   });
 
   return NextResponse.json({ status: updated.status });
+  } catch (err) {
+    console.error("[mobile/journal/[id]/post POST]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  try {
   const businesses = await prisma.business.findMany({
     where: { plan: "FREE_TRIAL" },
     select: { id: true, name: true, createdAt: true, trialEndsAt: true },
@@ -49,4 +50,8 @@ export async function POST(req: NextRequest) {
     updated: updated.length,
     businesses: updated,
   });
+  } catch (err) {
+    console.error("[admin/extend-trials POST]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }
