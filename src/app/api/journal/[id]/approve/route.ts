@@ -37,16 +37,22 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "الفترة المحاسبية مقفلة — لا يمكن الموافقة على قيد في فترة مقفلة" }, { status: 409 });
   }
 
-  const updated = await prisma.journalEntry.update({
-    where: { id },
-    data: {
-      status: "POSTED",
-      reviewedById: session.user.id,
-      reviewedAt: new Date(),
-      updatedById: session.user.id,
-      rejectionReason: null,
-    },
-  });
+  let updated: { status: string };
+  try {
+    updated = await prisma.journalEntry.update({
+      where: { id },
+      data: {
+        status: "POSTED",
+        reviewedById: session.user.id,
+        reviewedAt: new Date(),
+        updatedById: session.user.id,
+        rejectionReason: null,
+      },
+    });
+  } catch (err) {
+    console.error("[journal/approve] DB error:", err);
+    return NextResponse.json({ error: "فشل في تحديث القيد" }, { status: 500 });
+  }
 
   await logAudit({
     businessId: session.user.businessId,
@@ -57,19 +63,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     entity: "JournalEntry",
     entityId: id,
     description: `موافقة وترحيل القيد: ${entry.description}`,
-  });
+  }).catch((e) => console.error("[journal/approve] audit log failed:", e));
 
   // إرسال إشعار للمحاسب الذي قدّم القيد
   if (entry.submittedById) {
     const submitter = await prisma.user.findUnique({
       where: { id: entry.submittedById },
       select: { id: true, email: true },
-    });
+    }).catch(() => null);
     const business = await prisma.business.findUnique({
       where: { id: session.user.businessId },
       select: { name: true },
-    });
-    if (submitter?.email && await isEmailEnabled(submitter.id, "jvApproved")) {
+    }).catch(() => null);
+    if (submitter?.email && await isEmailEnabled(submitter.id, "jvApproved").catch(() => false)) {
       sendJvApprovedEmail({
         accountantEmail: submitter.email,
         ownerName: session.user.name ?? session.user.email,

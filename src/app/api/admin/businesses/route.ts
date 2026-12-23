@@ -31,38 +31,43 @@ export async function GET(req: NextRequest) {
     ...(country ? { country } : {}),
   };
 
-  const [businesses, total, countryStats] = await Promise.all([
-    prisma.business.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip,
-      take: LIMIT,
-      select: {
-        id: true,
-        name: true,
-        country: true,
-        baseCurrency: true,
-        plan: true,
-        trialEndsAt: true,
-        createdAt: true,
-        onboardingCompleted: true,
-        users: { select: { email: true, role: true }, take: 1 },
-        _count: { select: { journalEntries: true, invoices: true } },
-      },
-    }),
-    prisma.business.count({ where }),
-    prisma.business.groupBy({
-      by: ["country"],
-      _count: { id: true },
-      orderBy: { _count: { id: "desc" } },
-    }),
-  ]);
+  try {
+    const [businesses, total, countryStats] = await Promise.all([
+      prisma.business.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: LIMIT,
+        select: {
+          id: true,
+          name: true,
+          country: true,
+          baseCurrency: true,
+          plan: true,
+          trialEndsAt: true,
+          createdAt: true,
+          onboardingCompleted: true,
+          users: { select: { email: true, role: true }, take: 1 },
+          _count: { select: { journalEntries: true, invoices: true } },
+        },
+      }),
+      prisma.business.count({ where }),
+      prisma.business.groupBy({
+        by: ["country"],
+        _count: { id: true },
+        orderBy: { _count: { id: "desc" } },
+      }),
+    ]);
 
-  return NextResponse.json({
-    businesses,
-    total,
-    page,
-    pages: Math.ceil(total / LIMIT),
-    countryStats,
-  });
+    return NextResponse.json({
+      businesses,
+      total,
+      page,
+      pages: Math.ceil(total / LIMIT),
+      countryStats,
+    });
+  } catch (err) {
+    console.error("[admin/businesses] DB error:", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
 }

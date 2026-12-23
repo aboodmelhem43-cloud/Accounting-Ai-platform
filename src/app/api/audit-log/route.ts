@@ -24,15 +24,20 @@ export async function GET(req: NextRequest) {
     ...(entityId ? { entityId } : {}),
   };
 
-  const [logs, total] = await Promise.all([
-    prisma.auditLog.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * limit,
-      take: limit,
-    }),
-    prisma.auditLog.count({ where }),
-  ]);
+  try {
+    const [logs, total] = await Promise.all([
+      prisma.auditLog.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.auditLog.count({ where }),
+    ]);
 
-  return NextResponse.json({ logs, total, page, pages: Math.ceil(total / limit) });
+    return NextResponse.json({ logs, total, page, pages: Math.ceil(total / limit) });
+  } catch (err) {
+    console.error("[audit-log] DB error:", err);
+    return NextResponse.json({ error: "فشل في جلب سجل التدقيق" }, { status: 500 });
+  }
 }
