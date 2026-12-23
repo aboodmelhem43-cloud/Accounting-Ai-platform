@@ -109,6 +109,11 @@ export async function POST(
 
     return NextResponse.json({ depEntry, journalEntryId, amount });
   } catch (err) {
+    // Unique constraint violation (P2002) on (assetId, periodYear, periodMonth) means a
+    // concurrent request already created the depreciation entry for this period.
+    if (err instanceof Error && /P2002/.test(err.message)) {
+      return NextResponse.json({ error: "تم إهلاك هذا الأصل بالفعل لهذه الفترة" }, { status: 409 });
+    }
     const name = err instanceof Error ? err.constructor.name : "";
     const isDbError = name.includes("Prisma") || (err instanceof Error && (err.message.includes("prisma") || /^P\d{4}/.test(err.message)));
     const message = isDbError ? "خطأ في الخادم" : (err instanceof Error ? err.message : "خطأ في الخادم");
