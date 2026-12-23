@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
 
   const now        = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+  const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
   const business = await prisma.business.findUnique({
     where: { id: businessId },

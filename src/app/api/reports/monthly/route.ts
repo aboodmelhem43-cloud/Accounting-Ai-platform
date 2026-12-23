@@ -32,7 +32,7 @@ export async function GET() {
       : now.getFullYear();
     const month = ((now.getMonth() - offset) % 12 + 12) % 12;
     const from = new Date(year, month, 1);
-    const to = new Date(year, month + 1, 0, 23, 59, 59);
+    const to = new Date(year, month + 1, 0, 23, 59, 59, 999);
     return { from, to, month, year };
   });
 

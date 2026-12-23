@@ -529,16 +529,33 @@ export async function computeCashFlow(
     }
 
     const code = counterpartAccount.code;
+    const twoDigit = code.slice(0, 2);
     const firstDigit = code[0];
 
+    // تصنيف النشاط بناءً على أول رقمين من رمز الحساب المقابل:
+    // - الأصول المتداولة (12xx ذمم مدينة، 13xx مخزون، 14xx مدفوع مقدمًا) → تشغيلي
+    // - الأصول غير المتداولة (15xx+ أصول ثابتة) → استثماري
+    // - المطلوبات المتداولة (21xx موردون، 22xx ضريبة، 23xx مستحقات) → تشغيلي
+    // - المطلوبات طويلة الأجل والقروض (24xx+) وحقوق الملكية (3x) → تمويلي
+    // - الإيرادات (4x) والمصروفات (5x) → تشغيلي
     if (firstDigit === "4" || firstDigit === "5") {
-      // إيرادات أو مصروفات → تشغيلي
       operatingActivities.push({ description, amount });
     } else if (firstDigit === "1") {
-      // أصول (غير النقدية) → استثماري
-      investingActivities.push({ description, amount });
-    } else if (firstDigit === "2" || firstDigit === "3") {
-      // خصوم أو حقوق ملكية → تمويلي
+      // current assets (12-14xx) = operating; non-current (15xx+) = investing
+      if (twoDigit >= "12" && twoDigit <= "14") {
+        operatingActivities.push({ description, amount });
+      } else {
+        investingActivities.push({ description, amount });
+      }
+    } else if (firstDigit === "2") {
+      // current liabilities (21-23xx) = operating; long-term (24xx+) = financing
+      if (twoDigit >= "21" && twoDigit <= "23") {
+        operatingActivities.push({ description, amount });
+      } else {
+        financingActivities.push({ description, amount });
+      }
+    } else if (firstDigit === "3") {
+      // equity → financing
       financingActivities.push({ description, amount });
     } else {
       operatingActivities.push({ description, amount });

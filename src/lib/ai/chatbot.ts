@@ -9,7 +9,7 @@ export async function buildFinancialContext(businessId: string): Promise<string>
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
   const ytdStart = new Date(now.getFullYear(), 0, 1);
 
   // Current month, previous month, YTD lines + balance sheet lines in parallel
