@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
 
   const businessId = token.businessId;
 
+  try {
   // جلب الحسابات وتجميع السطور على مستوى DB — بدون تحميل كل السطور
   const [accounts, sums] = await Promise.all([
     prisma.account.findMany({
@@ -62,4 +63,8 @@ export async function GET(req: NextRequest) {
   const totalCredits = rows.reduce((s, r) => s + r.totalCredits, 0);
 
   return NextResponse.json({ asOf: asOf.toISOString(), rows, totalDebits, totalCredits });
+  } catch (err) {
+    console.error("[mobile/reports/trial-balance GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

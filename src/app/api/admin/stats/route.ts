@@ -40,6 +40,7 @@ export async function GET() {
 
   const trialCutoff = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
+  try {
   const [
     totalBusinesses,
     newLast7d,
@@ -189,4 +190,8 @@ export async function GET() {
     monthlySignups,
     yearlySignups,
   });
+  } catch (err) {
+    console.error("[admin/stats GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

@@ -16,6 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const from = searchParams.get("from"); // YYYY-MM-DD
   const to = searchParams.get("to");     // YYYY-MM-DD
 
+  try {
   const contact = await prisma.contact.findFirst({
     where: { id, businessId: session.user.businessId },
     include: {
@@ -79,4 +80,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     },
     dateRange: { from: from ?? null, to: to ?? null },
   });
+  } catch (err) {
+    console.error("[contacts/[id]/transactions GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

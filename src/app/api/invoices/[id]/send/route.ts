@@ -30,6 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params;
 
+  try {
   const invoice = await prisma.invoice.findFirst({
     where: { id, businessId: session.user.businessId },
     include: { contact: true },
@@ -124,4 +125,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   return NextResponse.json({ sent: true, messageId: result.data?.id });
+  } catch (err) {
+    console.error("[invoices/[id]/send POST]", err);
+    return NextResponse.json({ error: "حدث خطأ في إرسال الفاتورة" }, { status: 500 });
+  }
 }

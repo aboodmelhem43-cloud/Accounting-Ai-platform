@@ -13,6 +13,7 @@ export async function GET(
 
   const { id } = await params;
 
+  try {
   const [entry, business] = await Promise.all([
     prisma.journalEntry.findUnique({
       where: { id, businessId: token.businessId },
@@ -37,4 +38,8 @@ export async function GET(
   const totalDebits = entry.lines.reduce((s, l) => s + Number(l.debit), 0);
 
   return NextResponse.json({ entry: { ...entry, entryDate: entry.date, currency, totalDebits } });
+  } catch (err) {
+    console.error("[mobile/journal/[id] GET]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

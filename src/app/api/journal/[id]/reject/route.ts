@@ -28,6 +28,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   const { id } = await params;
+  try {
   const entry = await prisma.journalEntry.findFirst({
     where: { id, businessId: session.user.businessId },
   });
@@ -82,4 +83,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   return NextResponse.json({ status: updated.status });
+  } catch (err) {
+    console.error("[journal/[id]/reject PATCH]", err);
+    return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
+  }
 }

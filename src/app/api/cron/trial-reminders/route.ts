@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  try {
   const now = new Date();
 
   // Window for "3 days left" warning: trial ends between 2 and 4 days from now
@@ -62,4 +63,8 @@ export async function GET(req: NextRequest) {
 
   console.log(`[cron/trial-reminders] warnings=${warningSent} expired=${expiredSent}`);
   return NextResponse.json({ ok: true, warningSent, expiredSent });
+  } catch (err) {
+    console.error("[cron/trial-reminders GET]", err);
+    return NextResponse.json({ error: "cron error" }, { status: 500 });
+  }
 }
