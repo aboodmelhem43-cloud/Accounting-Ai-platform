@@ -37,7 +37,7 @@ export default async function DashboardPage({
     month = m - 1;
   }
   const from = new Date(year, month, 1);
-  const to = new Date(year, month + 1, 0, 23, 59, 59);
+  const to = new Date(year, month + 1, 0, 23, 59, 59, 999);
 
   const [statement, invoiceCount, pendingCount, recentInvoices, cashBalance, overdueCount] = await Promise.all([
     computeIncomeStatement(businessId, from, to).catch(() => ({

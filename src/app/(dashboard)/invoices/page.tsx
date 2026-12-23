@@ -24,19 +24,19 @@ function getPeriodRange(period: string): { from: Date; to: Date } | null {
   if (period === "this_month") {
     return {
       from: new Date(now.getFullYear(), now.getMonth(), 1),
-      to: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59),
+      to: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999),
     };
   }
   if (period === "last_month") {
     return {
       from: new Date(now.getFullYear(), now.getMonth() - 1, 1),
-      to: new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59),
+      to: new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999),
     };
   }
   if (period === "this_year") {
     return {
       from: new Date(now.getFullYear(), 0, 1),
-      to: new Date(now.getFullYear(), 11, 31, 23, 59, 59),
+      to: new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999),
     };
   }
   return null;

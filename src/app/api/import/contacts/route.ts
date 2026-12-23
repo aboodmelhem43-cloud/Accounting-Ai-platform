@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkActivePlan } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,10 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
   const { businessId } = session.user;
+
+  if (!(await checkActivePlan(businessId))) {
+    return NextResponse.json({ error: "انتهت فترة التجربة — يرجى الترقية للمتابعة" }, { status: 403 });
+  }
 
   let formData: FormData;
   try {

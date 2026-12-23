@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   // الافتراضي: الشهر الحالي
   const now = new Date();
   const defaultFrom = new Date(now.getFullYear(), now.getMonth(), 1);
-  const defaultTo = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+  const defaultTo = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
   const fromParam = searchParams.get("from");
   const toParam = searchParams.get("to");
