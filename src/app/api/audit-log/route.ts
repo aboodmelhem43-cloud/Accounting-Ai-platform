@@ -14,8 +14,8 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const pageRaw = Number(searchParams.get("page") ?? 1);
   const page = Number.isFinite(pageRaw) && pageRaw >= 1 ? Math.min(Math.floor(pageRaw), 10000) : 1;
-  const entity = searchParams.get("entity");
-  const entityId = searchParams.get("entityId");
+  const entity = searchParams.get("entity")?.slice(0, 100) ?? null;
+  const entityId = searchParams.get("entityId")?.slice(0, 100) ?? null;
   const limit = 50;
 
   const where = {
