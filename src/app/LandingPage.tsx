@@ -240,7 +240,7 @@ export default function LandingPage({ pricingData }: { pricingData: PricingPlan[
               </div>
               <div className="lp-stat">
                 <div className="text-3xl font-extrabold mb-1" style={{ letterSpacing: "-1px" }}>
-                  <CountUp end={35} />
+                  <CountUp end={14} />
                 </div>
                 <div className="text-xs" style={{ color: "var(--lp-fg3)" }}>{isAr ? "يوم مجاناً" : "days free"}</div>
               </div>
