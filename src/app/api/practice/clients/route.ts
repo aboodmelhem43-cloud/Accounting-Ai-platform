@@ -34,18 +34,23 @@ export async function GET() {
 
   const practiceId = session.user.primaryBusinessId ?? session.user.businessId;
 
-  const clients = await prisma.business.findMany({
-    where: { managedByBusinessId: practiceId },
-    select: {
-      id: true, name: true, country: true, baseCurrency: true, plan: true,
-      onboardingCompleted: true, taxNumber: true, createdAt: true,
-      lsCurrentPeriodEnd: true,
-      _count: { select: { users: true } },
-    },
-    orderBy: { createdAt: "asc" },
-  });
+  try {
+    const clients = await prisma.business.findMany({
+      where: { managedByBusinessId: practiceId },
+      select: {
+        id: true, name: true, country: true, baseCurrency: true, plan: true,
+        onboardingCompleted: true, taxNumber: true, createdAt: true,
+        lsCurrentPeriodEnd: true,
+        _count: { select: { users: true } },
+      },
+      orderBy: { createdAt: "asc" },
+    });
 
-  return NextResponse.json({ clients });
+    return NextResponse.json({ clients });
+  } catch (err) {
+    console.error("[practice/clients GET]", err);
+    return NextResponse.json({ error: "فشل في جلب العملاء" }, { status: 500 });
+  }
 }
 
 // POST — create a new client business under this practice
@@ -70,26 +75,31 @@ export async function POST(req: NextRequest) {
   if (!clientParsed.success) return NextResponse.json({ error: clientParsed.error.errors[0].message }, { status: 400 });
   const { name, country, baseCurrency, taxNumber } = clientParsed.data;
 
-  const client = await prisma.business.create({
-    data: {
-      name,
-      country,
-      baseCurrency,
-      taxNumber,
-      managedByBusinessId: practiceId,
-      onboardingCompleted: true, // practice manages onboarding externally
-      plan: "FREE_TRIAL",
-    },
-    select: {
-      id: true, name: true, country: true, baseCurrency: true, plan: true, createdAt: true,
-    },
-  });
+  try {
+    const client = await prisma.business.create({
+      data: {
+        name,
+        country,
+        baseCurrency,
+        taxNumber,
+        managedByBusinessId: practiceId,
+        onboardingCompleted: true, // practice manages onboarding externally
+        plan: "FREE_TRIAL",
+      },
+      select: {
+        id: true, name: true, country: true, baseCurrency: true, plan: true, createdAt: true,
+      },
+    });
 
-  // Seed core chart of accounts for the new client business
-  await prisma.account.createMany({
-    data: CORE_ACCOUNTS.map((a) => ({ ...a, businessId: client.id })),
-    skipDuplicates: true,
-  });
+    // Seed core chart of accounts for the new client business
+    await prisma.account.createMany({
+      data: CORE_ACCOUNTS.map((a) => ({ ...a, businessId: client.id })),
+      skipDuplicates: true,
+    });
 
-  return NextResponse.json({ client }, { status: 201 });
+    return NextResponse.json({ client }, { status: 201 });
+  } catch (err) {
+    console.error("[practice/clients POST]", err);
+    return NextResponse.json({ error: "فشل في إنشاء العميل" }, { status: 500 });
+  }
 }
