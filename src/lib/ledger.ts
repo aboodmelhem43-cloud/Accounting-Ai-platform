@@ -459,6 +459,7 @@ export async function computeBalanceSheet(
     totalEquity,
     netProfit,
     currency: business.baseCurrency,
+    balanced: Math.abs(totalAssets - (totalLiabilities + totalEquity)) < 0.01,
   };
 }
 

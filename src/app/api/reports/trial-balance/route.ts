@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
   const totalDebits = rows.reduce((s, r) => s + r.totalDebits, 0);
   const totalCredits = rows.reduce((s, r) => s + r.totalCredits, 0);
 
-    return NextResponse.json({ asOf: asOf.toISOString(), rows, totalDebits, totalCredits });
+    return NextResponse.json({ asOf: asOf.toISOString(), rows, totalDebits, totalCredits, balanced: Math.abs(totalDebits - totalCredits) < 0.01 });
   } catch (err) {
     const name = err instanceof Error ? err.constructor.name : "";
     const isDbError = name.includes("Prisma") || (err instanceof Error && (err.message.includes("prisma") || /^P\d{4}/.test(err.message)));
