@@ -94,32 +94,36 @@ export async function POST(
     const passwordHash = await bcrypt.hash(password, 12);
 
     // Create a profile business for the bookkeeper
-    await prisma.$transaction(async (tx) => {
-      const profileBiz = await tx.business.create({
-        data: {
-          name: `${name} (Bookkeeper)`,
-          country: invite.business.country,
-          baseCurrency: invite.business.baseCurrency,
-          onboardingCompleted: true,
-        },
+    try {
+      await prisma.$transaction(async (tx) => {
+        const profileBiz = await tx.business.create({
+          data: {
+            name: `${name} (Bookkeeper)`,
+            country: invite.business.country,
+            baseCurrency: invite.business.baseCurrency,
+            onboardingCompleted: true,
+          },
+        });
+        const newUser = await tx.user.create({
+          data: {
+            businessId: profileBiz.id,
+            email: invite.email,
+            passwordHash,
+            name,
+            role: "OWNER",
+          },
+        });
+        await tx.bookkeeperAccess.create({
+          data: { userId: newUser.id, businessId: invite.businessId, status: "ACTIVE" },
+        });
+        await tx.invite.update({
+          where: { id: invite.id },
+          data: { usedAt: new Date() },
+        });
       });
-      const newUser = await tx.user.create({
-        data: {
-          businessId: profileBiz.id,
-          email: invite.email,
-          passwordHash,
-          name,
-          role: "OWNER",
-        },
-      });
-      await tx.bookkeeperAccess.create({
-        data: { userId: newUser.id, businessId: invite.businessId, status: "ACTIVE" },
-      });
-      await tx.invite.update({
-        where: { id: invite.id },
-        data: { usedAt: new Date() },
-      });
-    });
+    } catch {
+      return NextResponse.json({ error: "خطأ في الخادم" }, { status: 500 });
+    }
 
     return NextResponse.json({ ok: true, email: invite.email }, { status: 201 });
   }
@@ -142,21 +146,25 @@ export async function POST(
 
   const passwordHash = await bcrypt.hash(password, 12);
 
-  await prisma.$transaction([
-    prisma.user.create({
-      data: {
-        businessId: invite.businessId,
-        email: invite.email,
-        passwordHash,
-        name,
-        role: invite.role,
-      },
-    }),
-    prisma.invite.update({
-      where: { id: invite.id },
-      data: { usedAt: new Date() },
-    }),
-  ]);
+  try {
+    await prisma.$transaction([
+      prisma.user.create({
+        data: {
+          businessId: invite.businessId,
+          email: invite.email,
+          passwordHash,
+          name,
+          role: invite.role,
+        },
+      }),
+      prisma.invite.update({
+        where: { id: invite.id },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+  } catch {
+    return NextResponse.json({ error: "خطأ في الخادم" }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true, email: invite.email }, { status: 201 });
 }

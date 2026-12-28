@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { NextRequest } from "next/server";
 import { HQ_AGENTS } from "@/lib/ai/hq-agents";
 import { isIpRateLimited } from "@/lib/rate-limit";
+import { checkActivePlan } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,10 @@ export async function POST(req: NextRequest) {
 
   if (await isIpRateLimited(`user:${session.user.id}`, "hq-chat")) {
     return new Response("Too many requests", { status: 429 });
+  }
+
+  if (!(await checkActivePlan(session.user.businessId))) {
+    return new Response(JSON.stringify({ error: "انتهت فترة التجربة المجانية" }), { status: 403 });
   }
 
   const hqSchema = z.object({

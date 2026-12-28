@@ -74,6 +74,7 @@ export interface BalanceSheet {
   totalEquity: number;
   netProfit: number;
   currency: string;
+  balanced: boolean;
 }
 
 export interface CashFlowStatement {
