@@ -304,7 +304,7 @@ export default function ContactDetailPage() {
       </div>
 
       {/* Invoice history */}
-      <div className="card overflow-hidden">
+      <div className="card overflow-x-auto">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 flex-wrap gap-3">
           <h2 className="font-semibold text-gray-800 text-sm">{isAr ? "تاريخ الفواتير" : "Invoice History"}</h2>
           <div className="flex gap-1.5">

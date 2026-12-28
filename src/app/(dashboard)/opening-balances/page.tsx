@@ -275,7 +275,7 @@ export default function OpeningBalancesPage() {
             if (accs.length === 0) return null;
             const hasValues = accs.some((a) => (lines[a.id]?.debit ?? 0) > 0 || (lines[a.id]?.credit ?? 0) > 0);
             return (
-              <div key={type} className="card overflow-hidden">
+              <div key={type} className="card overflow-x-auto">
                 <div className={`px-4 py-2 border-b border-gray-100 ${hasValues ? "bg-blue-50" : "bg-gray-50"}`}>
                   <h3 className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
                     {isAr ? TYPE_LABELS[type]?.ar : TYPE_LABELS[type]?.en}

@@ -56,20 +56,39 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "حساب غير صالح" }, { status: 400 });
     }
 
-    const journalEntry = await createJournalEntry({
-      businessId: session.user.businessId,
-      userId: session.user.id,
-      date: new Date(data.date),
-      description: data.description,
-      sourceType: "AI_INVOICE",
-      lines: data.journalLines,
-      invoiceId: invoice.id,
+    const { journalEntryId } = await prisma.$transaction(async (tx) => {
+      // Atomically flip invoice to CONFIRMED and create journal entry.
+      // The updateMany guard prevents double-confirmation under concurrent requests.
+      const claimed = await tx.invoice.updateMany({
+        where: { id: invoice.id, status: "PENDING_REVIEW" },
+        data: { status: "CONFIRMED" },
+      });
+      if (claimed.count === 0) {
+        throw Object.assign(new Error("already_confirmed"), { code: "ALREADY_CONFIRMED" });
+      }
+
+      const entry = await createJournalEntry(
+        {
+          businessId: session.user.businessId,
+          userId: session.user.id,
+          date: new Date(data.date),
+          description: data.description,
+          sourceType: "AI_INVOICE",
+          lines: data.journalLines,
+          invoiceId: invoice.id,
+        },
+        tx
+      );
+      return { journalEntryId: entry.id };
     });
 
-    return NextResponse.json({ journalEntryId: journalEntry.id, message: "تم تأكيد الفاتورة وترحيل القيد بنجاح" });
+    return NextResponse.json({ journalEntryId, message: "تم تأكيد الفاتورة وترحيل القيد بنجاح" });
   } catch (error) {
     if (error instanceof LedgerError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    if (error instanceof Error && (error as NodeJS.ErrnoException & { code?: string }).code === "ALREADY_CONFIRMED") {
+      return NextResponse.json({ error: "تم تأكيد هذه الفاتورة مسبقًا" }, { status: 409 });
     }
     console.error("[invoice/confirm]", error);
     return NextResponse.json({ error: "فشل في تأكيد الفاتورة" }, { status: 500 });
