@@ -180,10 +180,15 @@ export async function POST(req: NextRequest) {
   const toImport = balanced.slice(0, MAX_IMPORT);
 
   // Load accounts for this business once
-  const accounts = await prisma.account.findMany({
-    where: { businessId },
-    select: { id: true, code: true },
-  });
+  let accounts: { id: string; code: string }[];
+  try {
+    accounts = await prisma.account.findMany({
+      where: { businessId },
+      select: { id: true, code: true },
+    });
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل دليل الحسابات" }, { status: 500 });
+  }
   const accountByCode = new Map(accounts.map((a) => [a.code, a.id]));
 
   let imported = 0;

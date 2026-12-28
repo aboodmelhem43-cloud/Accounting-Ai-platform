@@ -26,6 +26,9 @@ export async function PUT(
     where: { id, businessId: session.user.businessId },
   });
   if (!account) return NextResponse.json({ error: "الحساب غير موجود" }, { status: 404 });
+  if (account.isSystem) {
+    return NextResponse.json({ error: "لا يمكن تعديل حسابات النظام الافتراضية" }, { status: 403 });
+  }
 
   let body: unknown;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 }); }
