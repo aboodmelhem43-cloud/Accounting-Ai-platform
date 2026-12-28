@@ -62,8 +62,18 @@ export async function POST(req: NextRequest) {
 
   const data = parsed.data;
 
-  // تحقق من توازن الإجماليات — grandTotal يجب أن يساوي subtotal + taxAmount
-  const computedTotal = Math.round((data.subtotal + data.taxAmount) * 100) / 100;
+  // إعادة حساب المجاميع من بنود الفاتورة على الخادم — لا نثق بالحسابات القادمة من العميل
+  const serverSubtotal = Math.round(
+    data.lineItems.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0) * 100
+  ) / 100;
+  if (Math.abs(serverSubtotal - data.subtotal) > 0.01) {
+    return NextResponse.json({ error: "المبلغ الإجمالي قبل الضريبة لا يتطابق مع مجموع بنود الفاتورة" }, { status: 400 });
+  }
+  const serverTaxAmount = Math.round(serverSubtotal * data.taxRate) / 100;
+  if (Math.abs(serverTaxAmount - data.taxAmount) > 0.01) {
+    return NextResponse.json({ error: "مبلغ الضريبة لا يتطابق مع حساب نسبة الضريبة" }, { status: 400 });
+  }
+  const computedTotal = Math.round((serverSubtotal + serverTaxAmount) * 100) / 100;
   if (Math.abs(computedTotal - data.grandTotal) > 0.01) {
     return NextResponse.json({ error: "إجمالي الفاتورة لا يتطابق مع مجموع المبلغ قبل الضريبة والضريبة" }, { status: 400 });
   }
