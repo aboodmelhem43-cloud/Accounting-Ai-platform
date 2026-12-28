@@ -152,7 +152,7 @@ export default function VatReturnPage() {
 
           {/* Detail table */}
           {data.lines.length > 0 && (
-            <div className="card overflow-hidden">
+            <div className="card overflow-x-auto">
               <div className="p-4 border-b border-gray-100">
                 <h3 className="font-semibold text-gray-700 text-sm">
                   {isAr ? "تفاصيل الحركات الضريبية" : "VAT Transaction Detail"}

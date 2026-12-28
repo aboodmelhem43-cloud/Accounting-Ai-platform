@@ -234,7 +234,7 @@ export default function CreatePurchaseInvoicePage() {
       </div>
 
       {/* Line items */}
-      <div className="card overflow-hidden">
+      <div className="card overflow-x-auto">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
           <h2 className="font-semibold text-gray-800 text-sm">{isAr ? "بنود الفاتورة" : "Line Items"}</h2>
           <button onClick={addLine} className="btn-secondary text-xs py-1 px-3">
@@ -317,7 +317,7 @@ export default function CreatePurchaseInvoicePage() {
       </div>
 
       {/* Journal preview */}
-      <div className="card overflow-hidden">
+      <div className="card overflow-x-auto">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
           <div>
             <h2 className="font-semibold text-gray-800 text-sm">{isAr ? "معاينة القيد المحاسبي" : "Journal Entry Preview"}</h2>
