@@ -1,7 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import * as XLSX from "xlsx";
 import type { CashFlowStatement } from "@/types";
 import SavePdfButton from "@/components/SavePdfButton";
 import { ReportAnimations } from "@/components/ReportAnimations";
@@ -84,7 +83,7 @@ export default function CashFlowPage() {
     return n < 0 ? `(${abs})` : abs;
   };
 
-  function exportExcel() {
+  async function exportExcel() {
     if (!data) return;
     const rows: (string | number)[][] = [];
     rows.push([isAr ? "أنشطة التشغيل" : "Operating Activities"]);
@@ -109,6 +108,7 @@ export default function CashFlowPage() {
     rows.push([isAr ? "الصافي" : "Net", data.netFinancing]);
     rows.push([]);
     rows.push([isAr ? "صافي التغير في النقدية" : "Net Change in Cash", data.netChange]);
+    const XLSX = await import("xlsx");
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"] = [{ wch: 50 }, { wch: 18 }];
     const wb = XLSX.utils.book_new();

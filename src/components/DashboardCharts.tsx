@@ -44,18 +44,23 @@ function ExpenseBreakdown() {
   const total = data.reduce((s, d) => s + d.value, 0);
   const fmt = (n: number) => n.toLocaleString(lang === "ar" ? "ar" : "en", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
-  // Build SVG donut
+  // Build SVG donut — single slice gets a full ring instead of a degenerate arc
   const R = 60; const r = 38; const cx = 80; const cy = 80;
   let angle = -Math.PI / 2;
   const slices = data.map((d, i) => {
     const sweep = (d.value / total) * 2 * Math.PI;
-    const x1 = cx + R * Math.cos(angle); const y1 = cy + R * Math.sin(angle);
-    angle += sweep;
-    const x2 = cx + R * Math.cos(angle); const y2 = cy + R * Math.sin(angle);
-    const xi1 = cx + r * Math.cos(angle - sweep); const yi1 = cy + r * Math.sin(angle - sweep);
-    const xi2 = cx + r * Math.cos(angle); const yi2 = cy + r * Math.sin(angle);
-    const large = sweep > Math.PI ? 1 : 0;
-    const path = `M${x1},${y1} A${R},${R},0,${large},1,${x2},${y2} L${xi2},${yi2} A${r},${r},0,${large},0,${xi1},${yi1} Z`;
+    let path: string;
+    if (data.length === 1) {
+      path = `M${cx},${cy - R} A${R},${R},0,1,1,${cx - 0.001},${cy - R} Z M${cx},${cy - r} A${r},${r},0,1,0,${cx - 0.001},${cy - r} Z`;
+    } else {
+      const x1 = cx + R * Math.cos(angle); const y1 = cy + R * Math.sin(angle);
+      angle += sweep;
+      const x2 = cx + R * Math.cos(angle); const y2 = cy + R * Math.sin(angle);
+      const xi1 = cx + r * Math.cos(angle - sweep); const yi1 = cy + r * Math.sin(angle - sweep);
+      const xi2 = cx + r * Math.cos(angle); const yi2 = cy + r * Math.sin(angle);
+      const large = sweep > Math.PI ? 1 : 0;
+      path = `M${x1},${y1} A${R},${R},0,${large},1,${x2},${y2} L${xi2},${yi2} A${r},${r},0,${large},0,${xi1},${yi1} Z`;
+    }
     return { path, color: PALETTE[i % PALETTE.length], name: d.name, value: d.value, pct: (d.value / total * 100).toFixed(1) };
   });
 
