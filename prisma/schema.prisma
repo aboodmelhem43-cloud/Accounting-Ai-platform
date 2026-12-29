@@ -153,14 +153,18 @@ model JournalEntry {
   reviewedAt      DateTime?
   rejectionReason String?
 
-  business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  creator    User          @relation("JournalCreator", fields: [createdById], references: [id])
-  updater    User?         @relation("JournalUpdater", fields: [updatedById], references: [id])
-  submitter  User?         @relation("JournalSubmitter", fields: [submittedById], references: [id])
-  reviewer   User?         @relation("JournalReviewer", fields: [reviewedById], references: [id])
-  lines      JournalLine[]
-  invoice    Invoice?
-  salesEvent SalesEvent?
+  business            Business                 @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  creator             User                     @relation("JournalCreator", fields: [createdById], references: [id])
+  updater             User?                    @relation("JournalUpdater", fields: [updatedById], references: [id])
+  submitter           User?                    @relation("JournalSubmitter", fields: [submittedById], references: [id])
+  reviewer            User?                    @relation("JournalReviewer", fields: [reviewedById], references: [id])
+  lines               JournalLine[]
+  invoice             Invoice?
+  salesEvent          SalesEvent?
+  // دفعات الفواتير وقيود الإهلاك وحركات البنك المرتبطة — SetNull عند حذف القيد
+  invoicePayments     InvoicePayment[]
+  depreciationEntries AssetDepreciationEntry[]
+  bankTransactions    BankTransaction[]
 
   @@index([businessId, date(sort: Desc)])
   @@index([businessId, status])
@@ -254,7 +258,8 @@ model InvoicePayment {
   journalEntryId String?
   createdAt      DateTime @default(now())
 
-  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoice      Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  journalEntry JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: SetNull)
 
   @@index([invoiceId])
 }
@@ -339,7 +344,8 @@ model BankTransaction {
   matched         Boolean  @default(false)
   journalEntryId  String? // القيد المرتبط بعد المطابقة
 
-  statement BankStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  statement    BankStatement  @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  journalEntry JournalEntry?  @relation(fields: [journalEntryId], references: [id], onDelete: SetNull)
 
   @@index([statementId])
   @@index([statementId, matched])
@@ -457,6 +463,7 @@ model RecurringTemplate {
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@index([businessId, isActive])
+  @@index([nextRunDate, isActive])
 }
 
 // الأصول الثابتة
@@ -496,7 +503,8 @@ model AssetDepreciationEntry {
   journalEntryId String?
   createdAt      DateTime @default(now())
 
-  asset FixedAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  asset        FixedAsset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  journalEntry JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: SetNull)
 
   @@unique([assetId, periodYear, periodMonth])
 }

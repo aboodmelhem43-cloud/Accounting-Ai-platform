@@ -26,25 +26,22 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+  // Single SQL statement instead of N individual updates
+  await prisma.$executeRaw`
+    UPDATE "Business"
+    SET "trialEndsAt" = "createdAt" + INTERVAL '14 days'
+    WHERE plan = 'FREE_TRIAL'
+      AND ("trialEndsAt" IS NULL OR "trialEndsAt" < "createdAt" + INTERVAL '14 days')
+  `;
+
+  // Fetch the updated rows for the response log
   const businesses = await prisma.business.findMany({
     where: { plan: "FREE_TRIAL" },
-    select: { id: true, name: true, createdAt: true, trialEndsAt: true },
+    select: { name: true, trialEndsAt: true },
+    orderBy: { name: "asc" },
   });
 
-  const updated: string[] = [];
-  for (const biz of businesses) {
-    const correctedEnd = new Date(biz.createdAt);
-    correctedEnd.setDate(correctedEnd.getDate() + 14);
-
-    const current = biz.trialEndsAt ? new Date(biz.trialEndsAt) : new Date(0);
-    if (correctedEnd > current) {
-      await prisma.business.update({
-        where: { id: biz.id },
-        data: { trialEndsAt: correctedEnd },
-      });
-      updated.push(`${biz.name} → ${correctedEnd.toISOString().split("T")[0]}`);
-    }
-  }
+  const updated = businesses.map(b => `${b.name} → ${b.trialEndsAt?.toISOString().split("T")[0] ?? "-"}`);
 
   return NextResponse.json({
     updated: updated.length,
