@@ -101,6 +101,11 @@ export async function PUT(
   if (totalDebit === 0) {
     return NextResponse.json({ error: "مجموع القيد لا يمكن أن يكون صفراً" }, { status: 400 });
   }
+  const hasDebitLine = lines.some((l) => l.debit > 0);
+  const hasCreditLine = lines.some((l) => l.credit > 0);
+  if (!hasDebitLine || !hasCreditLine) {
+    return NextResponse.json({ error: "القيد يجب أن يحتوي على سطر مدين واحد على الأقل وسطر دائن واحد على الأقل" }, { status: 400 });
+  }
 
   const accountIds = [...new Set(lines.map((l) => l.accountId))];
   const validAccounts = await prisma.account.findMany({

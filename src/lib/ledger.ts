@@ -47,6 +47,13 @@ export async function createJournalEntry(
     throw new LedgerError("القيد يحتاج على الأقل سطرين (مدين ودائن)");
   }
 
+  // القيد المزدوج يلزمه سطر مدين واحد على الأقل وسطر دائن واحد على الأقل
+  const hasDebitLine = lines.some((l) => l.debit > 0);
+  const hasCreditLine = lines.some((l) => l.credit > 0);
+  if (!hasDebitLine || !hasCreditLine) {
+    throw new LedgerError("القيد يجب أن يحتوي على سطر مدين واحد على الأقل وسطر دائن واحد على الأقل");
+  }
+
   // رفض القيود التي جميع سطورها بمبالغ صفرية (no-op entry)
   const hasNonZeroLine = lines.some((l) => l.debit > 0 || l.credit > 0);
   if (!hasNonZeroLine) {
