@@ -35,12 +35,15 @@ export async function GET(_req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
-  const templates = await prisma.recurringTemplate.findMany({
-    where: { businessId: session.user.businessId },
-    orderBy: { createdAt: "desc" },
-  });
-
-  return NextResponse.json({ templates });
+  try {
+    const templates = await prisma.recurringTemplate.findMany({
+      where: { businessId: session.user.businessId },
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json({ templates });
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل القوالب" }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
