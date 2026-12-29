@@ -58,8 +58,17 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
   const { businessId } = session.user;
 
-  // Integrity: subtotal + taxAmount ≈ grandTotal
-  if (Math.abs(data.subtotal + data.taxAmount - data.grandTotal) > 0.02) {
+  // إعادة حساب الإجمالي الفرعي والضريبة من الخادم لمنع التلاعب بالقيم
+  const serverSubtotal = data.lineItems.reduce((s, l) => s + l.quantity * l.unitPrice, 0);
+  if (Math.abs(serverSubtotal - data.subtotal) > 0.01) {
+    return NextResponse.json({ error: "المجموع الفرعي لا يطابق بنود الفاتورة" }, { status: 400 });
+  }
+  const serverTaxAmount = Math.round(serverSubtotal * data.taxRate) / 100;
+  if (Math.abs(serverTaxAmount - data.taxAmount) > 0.01) {
+    return NextResponse.json({ error: "قيمة الضريبة غير صحيحة" }, { status: 400 });
+  }
+  const serverGrandTotal = serverSubtotal + serverTaxAmount;
+  if (Math.abs(serverGrandTotal - data.grandTotal) > 0.01) {
     return NextResponse.json({ error: "المجموع الكلي لا يطابق المجموع الفرعي والضريبة" }, { status: 400 });
   }
 
@@ -134,16 +143,16 @@ export async function POST(req: NextRequest) {
         if (expenseAccount) {
           journalLines.push({
             accountId: expenseAccount.id,
-            debit: data.subtotal,
+            debit: serverSubtotal,
             credit: 0,
             description: `${isArabic(data.supplierName) ? "مشتريات" : "Purchase"} — ${data.supplierName}`,
           });
         }
 
-        if (vatInputAcc && data.taxAmount > 0) {
+        if (vatInputAcc && serverTaxAmount > 0) {
           journalLines.push({
             accountId: vatInputAcc.id,
-            debit: data.taxAmount,
+            debit: serverTaxAmount,
             credit: 0,
             description: `ضريبة مدخلات — ${data.taxRate}%`,
           });
@@ -153,7 +162,7 @@ export async function POST(req: NextRequest) {
           journalLines.push({
             accountId: apAcc.id,
             debit: 0,
-            credit: data.grandTotal,
+            credit: serverGrandTotal,
             description: `ذمم دائنة — ${data.supplierName} — ${data.invoiceNumber}`,
           });
         }

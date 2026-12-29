@@ -23,19 +23,21 @@ export async function GET(_req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
-  // Find the existing opening balance entry (sourceType=MANUAL, description starts with "أرصدة افتتاحية")
-  const existing = await prisma.journalEntry.findFirst({
-    where: {
-      businessId: session.user.businessId,
-      description: { startsWith: "أرصدة افتتاحية" },
-    },
-    include: {
-      lines: { include: { account: { select: { id: true, code: true, name: true, nameAr: true } } } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  return NextResponse.json({ existing });
+  try {
+    const existing = await prisma.journalEntry.findFirst({
+      where: {
+        businessId: session.user.businessId,
+        description: { startsWith: "أرصدة افتتاحية" },
+      },
+      include: {
+        lines: { include: { account: { select: { id: true, code: true, name: true, nameAr: true } } } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json({ existing });
+  } catch {
+    return NextResponse.json({ error: "خطأ في تحميل الأرصدة الافتتاحية" }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
