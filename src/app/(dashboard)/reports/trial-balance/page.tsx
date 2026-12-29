@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import * as XLSX from "xlsx";
+
 import type { AccountType } from "@/types";
 import { ReportAnimations } from "@/components/ReportAnimations";
 
@@ -76,7 +76,7 @@ export default function TrialBalancePage() {
     data.rows.length > 0 &&
     Math.abs(data.totalDebits - data.totalCredits) < 0.01;
 
-  function exportExcel() {
+  async function exportExcel() {
     if (!data) return;
     const rows = data.rows.map((row) => ({
       [lang === "ar" ? "كود الحساب" : "Account Code"]: row.accountCode,
@@ -92,6 +92,7 @@ export default function TrialBalancePage() {
       [lang === "ar" ? "مدين" : "Debit"]: data.totalDebits,
       [lang === "ar" ? "دائن" : "Credit"]: data.totalCredits,
     });
+    const XLSX = await import("xlsx");
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Trial Balance");

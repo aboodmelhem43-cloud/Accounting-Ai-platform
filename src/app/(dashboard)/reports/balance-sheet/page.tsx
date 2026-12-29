@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import * as XLSX from "xlsx";
+
 import type { BalanceSheet, AccountBalance } from "@/types";
 import SavePdfButton from "@/components/SavePdfButton";
 import { ReportAnimations } from "@/components/ReportAnimations";
@@ -68,7 +68,7 @@ export default function BalanceSheetPage() {
 
   const fmt = (n: number) => n.toLocaleString(isAr ? "ar" : "en", { minimumFractionDigits: 2 });
 
-  function exportExcel() {
+  async function exportExcel() {
     if (!data) return;
     const rows: (string | number)[][] = [];
     rows.push([isAr ? "الأصول" : "Assets"]);
@@ -98,6 +98,7 @@ export default function BalanceSheetPage() {
       ]);
     }
     rows.push([isAr ? "إجمالي حقوق الملكية" : "Total Equity", "", data.totalEquity]);
+    const XLSX = await import("xlsx");
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"] = [{ wch: 14 }, { wch: 40 }, { wch: 18 }];
     const wb = XLSX.utils.book_new();

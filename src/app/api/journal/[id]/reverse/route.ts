@@ -45,6 +45,17 @@ export async function POST(
   const reverseDate = parsed.data.date ? new Date(parsed.data.date) : new Date();
   const reverseDescription = parsed.data.description ?? `عكس: ${original.description}`;
 
+  // Closed period check for the reversal date
+  const revYear = reverseDate.getFullYear();
+  const revMonth = reverseDate.getMonth() + 1;
+  const closedPeriod = await prisma.accountingPeriod.findUnique({
+    where: { businessId_year_month: { businessId: session.user.businessId, year: revYear, month: revMonth } },
+    select: { status: true },
+  });
+  if (closedPeriod?.status === "CLOSED") {
+    return NextResponse.json({ error: "الفترة المحاسبية مقفلة — اختر تاريخاً في فترة مفتوحة" }, { status: 409 });
+  }
+
   // القيد العكسي: نعكس المدين والدائن في كل سطر
   const reversedLines = original.lines.map((l) => ({
     accountId: l.accountId,
