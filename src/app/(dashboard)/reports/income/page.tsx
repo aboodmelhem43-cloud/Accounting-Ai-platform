@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import * as XLSX from "xlsx";
+
 import type { IncomeStatement } from "@/types";
 import SavePdfButton from "@/components/SavePdfButton";
 import { ReportAnimations } from "@/components/ReportAnimations";
@@ -74,7 +74,7 @@ export default function IncomeStatementPage() {
     },
   ];
 
-  function exportExcel() {
+  async function exportExcel() {
     if (!statement) return;
     const isAr = lang === "ar";
     const rows: (string | number)[][] = [];
@@ -93,6 +93,7 @@ export default function IncomeStatementPage() {
     rows.push([isAr ? "إجمالي المصروفات" : "Total Expenses", "", statement.totalExpenses]);
     rows.push([]);
     rows.push([isAr ? "صافي الربح / الخسارة" : "Net Profit / Loss", "", statement.netProfit]);
+    const XLSX = await import("xlsx");
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"] = [{ wch: 14 }, { wch: 40 }, { wch: 18 }];
     const wb = XLSX.utils.book_new();

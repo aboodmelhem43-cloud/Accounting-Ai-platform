@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import * as XLSX from "xlsx";
+
 import { ReportAnimations } from "@/components/ReportAnimations";
 
 interface AgingRow {
@@ -44,7 +44,7 @@ export default function AgingPage() {
 
   const fmtCell = (n: number) => (n === 0 ? "" : fmt(n));
 
-  function exportExcel() {
+  async function exportExcel() {
     const label = agingType === "AR"
       ? (lang === "ar" ? "ذمم مدينة" : "Accounts Receivable")
       : (lang === "ar" ? "ذمم دائنة" : "Accounts Payable");
@@ -66,6 +66,7 @@ export default function AgingPage() {
         [lang === "ar" ? "الإجمالي" : "Total"]: totals.total,
       },
     ];
+    const XLSX = await import("xlsx");
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, label);

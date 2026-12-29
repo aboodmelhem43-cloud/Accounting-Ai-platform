@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import * as XLSX from "xlsx";
+
 import { ReportAnimations } from "@/components/ReportAnimations";
 
 interface Account {
@@ -110,7 +110,7 @@ export default function LedgerPage() {
     URL.revokeObjectURL(url);
   }
 
-  function exportExcel() {
+  async function exportExcel() {
     if (!data) return;
     let balance = 0;
     const headers: (string | number)[] = isAr
@@ -129,6 +129,7 @@ export default function LedgerPage() {
         balance,
       ]);
     }
+    const XLSX = await import("xlsx");
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"] = [{ wch: 14 }, { wch: 40 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
     const wb = XLSX.utils.book_new();
