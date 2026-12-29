@@ -90,7 +90,7 @@ export default function EditJournalEntryPage() {
           description: string;
           status: string;
           isLocked: boolean;
-          lines: Array<{ accountId: string; debit: number; credit: number; description: string | null; costCenterId: string | null; costJobId: string | null }>;
+          lines: Array<{ id: string; accountId: string; debit: number; credit: number; description: string | null; costCenterId: string | null; costJobId: string | null }>;
         };
       };
 
