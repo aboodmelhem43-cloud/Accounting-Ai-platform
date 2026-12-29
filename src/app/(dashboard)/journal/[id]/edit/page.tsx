@@ -37,6 +37,27 @@ interface LineForm {
   costJobId: string;
 }
 
+interface EntryLine {
+  id: string;
+  accountId: string;
+  debit: number;
+  credit: number;
+  description: string | null;
+  costCenterId: string | null;
+  costJobId: string | null;
+}
+
+interface EntryResponse {
+  entry: {
+    id: string;
+    date: string;
+    description: string;
+    status: string;
+    isLocked: boolean;
+    lines: EntryLine[];
+  };
+}
+
 let _editLineCounter = 0;
 const emptyLine = (): LineForm => ({ _id: `line-${++_editLineCounter}`, accountId: "", debit: "", credit: "", description: "", costCenterId: "", costJobId: "" });
 
@@ -82,17 +103,6 @@ export default function EditJournalEntryPage() {
         setLoadingEntry(false);
         return;
       }
-
-      type EntryResponse = {
-        entry: {
-          id: string;
-          date: string;
-          description: string;
-          status: string;
-          isLocked: boolean;
-          lines: Array<{ accountId: string; debit: number; credit: number; description: string | null; costCenterId: string | null; costJobId: string | null }>;
-        };
-      };
 
       const [accountsData, entryData, costCentersData, costJobsData] = await Promise.all([
         accountsRes.json() as Promise<Account[]>,
