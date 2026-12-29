@@ -28,6 +28,7 @@ interface CostJob {
 }
 
 interface JournalLine {
+  _id: string;
   accountId: string;
   debit: string;
   credit: string;
@@ -36,7 +37,9 @@ interface JournalLine {
   costJobId: string;
 }
 
+let _lineCounter = 0;
 const emptyLine = (): JournalLine => ({
+  _id: `line-${++_lineCounter}`,
   accountId: "",
   debit: "",
   credit: "",
@@ -250,7 +253,7 @@ export default function NewJournalEntryPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {lines.map((line, i) => (
-                  <tr key={i}>
+                  <tr key={line._id}>
                     <td className="py-2 pe-2">
                       <select
                         value={line.accountId}

@@ -6,6 +6,7 @@ import { buildZatcaQr } from "@/lib/zatca";
 import { PageAnimations } from "@/components/PageAnimations";
 
 interface LineItem {
+  _id: string;
   description: string;
   quantity: number;
   unitPrice: number;
@@ -100,7 +101,7 @@ export default function CreateInvoicePage() {
 
   // Line items
   const [lineItems, setLineItems] = useState<LineItem[]>([
-    { description: "", quantity: 1, unitPrice: 0 },
+    { _id: "li-1", description: "", quantity: 1, unitPrice: 0 },
   ]);
 
   const [taxRate, setTaxRate] = useState(0);
@@ -303,7 +304,7 @@ export default function CreateInvoicePage() {
             </thead>
             <tbody>
               {lineItems.map((item, i) => (
-                <tr key={i} className="border-b border-gray-100">
+                <tr key={item._id} className="border-b border-gray-100">
                   <td className="py-2 text-gray-800">{item.description || "—"}</td>
                   <td className="py-2 text-end font-mono text-gray-600">{item.quantity}</td>
                   <td className="py-2 text-end font-mono text-gray-600">
@@ -560,7 +561,7 @@ export default function CreateInvoicePage() {
             </thead>
             <tbody className="divide-y divide-gray-50">
               {lineItems.map((item, i) => (
-                <tr key={i}>
+                <tr key={item._id}>
                   <td className="py-2 pe-2">
                     <input type="text" value={item.description} onChange={(e) => updateLineItem(i, "description", e.target.value)} placeholder={isAr ? "وصف البند..." : "Item description..."} className="input text-sm" />
                   </td>
@@ -581,7 +582,7 @@ export default function CreateInvoicePage() {
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={() => setLineItems((p) => [...p, { description: "", quantity: 1, unitPrice: 0 }])} className="mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium">
+        <button type="button" onClick={() => setLineItems((p) => [...p, { _id: `li-${Date.now()}`, description: "", quantity: 1, unitPrice: 0 }])} className="mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium">
           + {isAr ? "إضافة بند" : "Add Item"}
         </button>
 

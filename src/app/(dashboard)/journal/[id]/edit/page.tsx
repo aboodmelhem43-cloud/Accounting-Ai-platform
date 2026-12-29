@@ -28,6 +28,7 @@ interface CostJob {
 }
 
 interface LineForm {
+  _id: string;
   accountId: string;
   debit: string;
   credit: string;
@@ -36,7 +37,8 @@ interface LineForm {
   costJobId: string;
 }
 
-const emptyLine = (): LineForm => ({ accountId: "", debit: "", credit: "", description: "", costCenterId: "", costJobId: "" });
+let _editLineCounter = 0;
+const emptyLine = (): LineForm => ({ _id: `line-${++_editLineCounter}`, accountId: "", debit: "", credit: "", description: "", costCenterId: "", costJobId: "" });
 
 export default function EditJournalEntryPage() {
   const { id } = useParams<{ id: string }>();
@@ -114,6 +116,7 @@ export default function EditJournalEntryPage() {
       setDescription(entry.description);
       setLines(
         entry.lines.map((l) => ({
+          _id: l.id ?? `line-${++_editLineCounter}`,
           accountId: l.accountId,
           debit: l.debit > 0 ? String(l.debit) : "",
           credit: l.credit > 0 ? String(l.credit) : "",
@@ -297,7 +300,7 @@ export default function EditJournalEntryPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {lines.map((line, i) => (
-                  <tr key={i}>
+                  <tr key={line._id}>
                     <td className="py-2 pe-2">
                       <select
                         value={line.accountId}
