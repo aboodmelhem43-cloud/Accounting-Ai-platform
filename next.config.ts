@@ -33,20 +33,9 @@ const nextConfig: NextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",
           },
-          // CSP with nonce is set dynamically in middleware.ts for page requests.
-          // A static fallback header here covers asset and API responses.
-          {
-            key: "Content-Security-Policy",
-            value: [
-              "default-src 'self'",
-              "script-src 'self'",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: blob: https:",
-              "connect-src 'self' https:",
-              "frame-ancestors 'none'",
-            ].join("; "),
-          },
+          // CSP is set dynamically in middleware.ts with a per-request nonce.
+          // Do NOT add a static CSP here — two CSP headers are enforced as an
+          // intersection by browsers, which would block the nonce-based inline scripts.
         ],
       },
     ];
