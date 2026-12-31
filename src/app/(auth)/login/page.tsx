@@ -1,5 +1,5 @@
 "use client";
-import { useState, Suspense } from "react";
+import { useState, Suspense, useEffect } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -28,6 +28,11 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [passwordless, setPasswordless] = useState(false);
+
+  // Pre-warm the DB on page load so Neon isn't cold when the user submits
+  useEffect(() => {
+    fetch("/api/ping").catch(() => {});
+  }, []);
 
   async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
