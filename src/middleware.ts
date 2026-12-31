@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { isSuperAdmin } from "@/lib/admin";
+
+// لا نستورد من @/lib/admin لأنه يحتوي Prisma و bcrypt — غير متوافقَين مع Edge Runtime
+function isSuperAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const admins = (process.env.SUPER_ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return admins.includes(email.toLowerCase());
+}
 
 function buildNonceCsp(nonce: string): string {
   return [
@@ -54,7 +63,7 @@ export async function middleware(req: NextRequest) {
   // طبّق نفس منطق انتهاء الجلسة (ساعة واحدة للمستخدم العادي) حتى يتفق middleware مع JWT callback
   // بدون هذا الفحص يحدث redirect loop: middleware يرى token صالح لكن getServerSession يعيد null
   let token = rawToken;
-  if (rawToken && !isSuperAdmin(rawToken.email as string)) {
+  if (rawToken && !isSuperAdminEmail(rawToken.email as string)) {
     const issuedAt = (rawToken.tokenIssuedAt ?? 0) as number;
     if (Math.floor(Date.now() / 1000) - issuedAt > 3600) {
       token = null;
