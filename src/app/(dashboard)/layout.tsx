@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { isSuperAdmin } from "@/lib/admin";
 import Sidebar from "@/components/Sidebar";
 import MobileHeader from "@/components/MobileHeader";
@@ -9,7 +8,7 @@ import SupportWidget from "@/components/SupportWidget";
 import PlanBanner from "@/components/PlanBanner";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const session = await getServerSession(authOptions);
+  const session = await getSession();
   if (!session) redirect("/login");
   if (!session.user.onboardingCompleted) redirect("/onboarding");
 
