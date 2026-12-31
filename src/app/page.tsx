@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { PLANS } from "@/lib/plans";
 import LandingPage from "./LandingPage";
 
@@ -79,7 +78,7 @@ const PLAN_FEATURES = {
 };
 
 export default async function HomePage() {
-  const session = await getServerSession(authOptions);
+  const session = await getSession();
   if (session) redirect("/dashboard");
 
   const pricingData = (["STARTER", "PRO", "BUSINESS"] as const).map((id) => ({
