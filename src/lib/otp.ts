@@ -4,7 +4,7 @@ import { prisma } from "./prisma";
 const OTP_EXPIRY_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MINUTES = 15;
-const MAX_OTP_PER_WINDOW = 3; // حد إنشاء الـ OTP خلال 15 دقيقة
+const MAX_OTP_PER_WINDOW = 5; // حد إنشاء الـ OTP خلال 15 دقيقة
 
 const AUTO_LOGIN_EXPIRY_SECONDS = 90;
 

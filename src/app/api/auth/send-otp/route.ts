@@ -23,6 +23,21 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { email, password, lang } = schema.parse(body);
 
+    // Guard: verify DB is reachable before consuming OTP quota.
+    // Neon free tier cold-starts take 10–30s; Vercel kills functions at 10s.
+    // A 7s timeout here lets us return a clean 503 instead of a silent kill,
+    // so the UI countdown retries without burning the user's OTP allowance.
+    try {
+      await Promise.race([
+        prisma.$queryRaw`SELECT 1`,
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("db-timeout")), 7000)
+        ),
+      ]);
+    } catch {
+      return NextResponse.json({ error: "db_unavailable" }, { status: 503 });
+    }
+
     // Auto-provision admin account on first login — no registration needed
     if (isSuperAdmin(email)) {
       await ensureAdminAccount(email);
