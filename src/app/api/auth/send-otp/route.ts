@@ -56,6 +56,9 @@ export async function POST(req: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "بيانات غير صحيحة" }, { status: 400 });
     }
+    if (error instanceof Error && error.message === "rate_limited") {
+      return NextResponse.json({ error: "otp_rate_limited" }, { status: 429 });
+    }
     console.error("[send-otp/login]", error);
     return NextResponse.json({ error: "حدث خطأ" }, { status: 500 });
   }
