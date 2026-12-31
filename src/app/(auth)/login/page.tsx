@@ -66,9 +66,9 @@ function LoginForm() {
         if (data.error === "invalid_credentials") {
           isAutoRetrying.current = false;
           setError(lang === "ar" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة." : "Incorrect email or password.");
-        } else if (data.error === "too_many_requests") {
+        } else if (data.error === "too_many_requests" || data.error === "otp_rate_limited") {
           isAutoRetrying.current = false;
-          setError(lang === "ar" ? "محاولات كثيرة جداً، يرجى الانتظار دقيقة." : "Too many attempts, please wait a minute.");
+          setError(lang === "ar" ? "طلبت رموزاً كثيرة جداً، يرجى الانتظار 15 دقيقة والمحاولة مجدداً." : "Too many OTP requests. Please wait 15 minutes and try again.");
         } else if (!isAutoRetrying.current) {
           // DB cold-start: auto-retry once after 15 seconds
           isAutoRetrying.current = true;
