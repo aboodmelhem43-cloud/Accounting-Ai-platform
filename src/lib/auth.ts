@@ -247,19 +247,25 @@ export const authOptions: NextAuthOptions = {
             return null as never; // session expired — force re-login
           }
         }
-        // On every token refresh, compare passwordChangedAt against DB — force re-auth if changed
-        // try-catch: DB cold-start (Neon auto-suspend) should not invalidate a valid session
+        // On every token refresh, compare passwordChangedAt against DB — force re-auth if changed.
+        // Race against a 6-second timeout: Neon cold-starts can take 15-30s and Vercel's
+        // 10-second function limit would kill the lambda before the catch fires without this.
         try {
-          const liveUser = await prisma.user.findUnique({
-            where: { id: token.sub },
-            select: { passwordChangedAt: true },
-          });
+          const liveUser = await Promise.race([
+            prisma.user.findUnique({
+              where: { id: token.sub },
+              select: { passwordChangedAt: true },
+            }),
+            new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new Error("db-timeout")), 6000)
+            ),
+          ]);
           const liveTs = liveUser?.passwordChangedAt?.toISOString() ?? null;
           if (liveTs !== (token.passwordChangedAt ?? null)) {
             return null as never; // invalidates the session
           }
         } catch {
-          // DB unavailable — keep the existing session, don't force re-auth
+          // DB unavailable or cold-start timeout — keep the existing session
         }
       }
       return token;
