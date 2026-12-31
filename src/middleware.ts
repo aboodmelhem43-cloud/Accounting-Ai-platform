@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { isSuperAdmin } from "@/lib/admin";
 
 function buildNonceCsp(nonce: string): string {
   return [
@@ -48,7 +49,17 @@ export async function middleware(req: NextRequest) {
     return withNonce(NextResponse.next({ request: { headers: reqHeaders } }), csp);
   }
 
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  const rawToken = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+
+  // طبّق نفس منطق انتهاء الجلسة (ساعة واحدة للمستخدم العادي) حتى يتفق middleware مع JWT callback
+  // بدون هذا الفحص يحدث redirect loop: middleware يرى token صالح لكن getServerSession يعيد null
+  let token = rawToken;
+  if (rawToken && !isSuperAdmin(rawToken.email as string)) {
+    const issuedAt = (rawToken.tokenIssuedAt ?? 0) as number;
+    if (Math.floor(Date.now() / 1000) - issuedAt > 3600) {
+      token = null;
+    }
+  }
 
   // الصفحة الرئيسية — المسوّق يراها دائماً؛ المسجّل دخول يُوجَّه للداشبورد
   if (pathname === "/") {
