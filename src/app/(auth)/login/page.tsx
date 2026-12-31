@@ -1,5 +1,5 @@
 "use client";
-import { useState, Suspense, useEffect } from "react";
+import { useState, Suspense, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -28,17 +28,32 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [passwordless, setPasswordless] = useState(false);
+  const [retryCountdown, setRetryCountdown] = useState<number | null>(null);
+  const isAutoRetrying = useRef(false);
+  const submitRef = useRef<() => Promise<void>>(async () => {});
 
   // Pre-warm the DB on page load so Neon isn't cold when the user submits
   useEffect(() => {
     fetch("/api/ping").catch(() => {});
   }, []);
 
-  async function handleSendOtp(e: React.FormEvent) {
-    e.preventDefault();
+  // Countdown ticker — counts down every second
+  useEffect(() => {
+    if (retryCountdown === null || retryCountdown <= 0) return;
+    const id = setTimeout(() => setRetryCountdown((c) => (c ?? 1) - 1), 1000);
+    return () => clearTimeout(id);
+  }, [retryCountdown]);
+
+  // When countdown hits 0, trigger retry via ref (avoids stale closure)
+  useEffect(() => {
+    if (retryCountdown !== 0) return;
+    setRetryCountdown(null);
+    submitRef.current();
+  }, [retryCountdown]);
+
+  async function submitOtpRequest() {
     setError("");
     setLoading(true);
-
     try {
       const res = await fetch("/api/auth/send-otp", {
         method: "POST",
@@ -49,10 +64,18 @@ function LoginForm() {
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         if (data.error === "invalid_credentials") {
+          isAutoRetrying.current = false;
           setError(lang === "ar" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة." : "Incorrect email or password.");
         } else if (data.error === "too_many_requests") {
+          isAutoRetrying.current = false;
           setError(lang === "ar" ? "محاولات كثيرة جداً، يرجى الانتظار دقيقة." : "Too many attempts, please wait a minute.");
+        } else if (!isAutoRetrying.current) {
+          // DB cold-start: auto-retry once after 15 seconds
+          isAutoRetrying.current = true;
+          setRetryCountdown(15);
         } else {
+          // Second failure — show actual error
+          isAutoRetrying.current = false;
           setError(t("common.error"));
         }
         return;
@@ -60,11 +83,28 @@ function LoginForm() {
 
       setStep("otp");
       setOtpSent(true);
+      isAutoRetrying.current = false;
     } catch {
-      setError(t("common.error"));
+      if (!isAutoRetrying.current) {
+        isAutoRetrying.current = true;
+        setRetryCountdown(15);
+      } else {
+        isAutoRetrying.current = false;
+        setError(t("common.error"));
+      }
     } finally {
       setLoading(false);
     }
+  }
+
+  // Keep submitRef pointing at the latest closure so the countdown effect is never stale
+  submitRef.current = submitOtpRequest;
+
+  async function handleSendOtp(e: React.FormEvent) {
+    e.preventDefault();
+    isAutoRetrying.current = false;
+    setRetryCountdown(null);
+    await submitOtpRequest();
   }
 
   async function handleVerifyOtp(e: React.FormEvent) {
@@ -225,9 +265,19 @@ function LoginForm() {
             </Link>
           )}
         </div>
-        {error && <p className="text-red-600 text-sm bg-red-50 p-3 rounded-lg">{error}</p>}
-        <button type="submit" className="btn-primary w-full" disabled={loading}>
-          {loading ? t("login.sending") : t("login.send_otp")}
+        {retryCountdown !== null ? (
+          <p className="text-amber-700 text-sm bg-amber-50 border border-amber-200 p-3 rounded-lg text-center">
+            {lang === "ar"
+              ? `⏳ الخادم يستيقظ، جاري إعادة المحاولة بعد ${retryCountdown} ثانية...`
+              : `⏳ Server waking up, retrying in ${retryCountdown}s...`}
+          </p>
+        ) : error ? (
+          <p className="text-red-600 text-sm bg-red-50 p-3 rounded-lg">{error}</p>
+        ) : null}
+        <button type="submit" className="btn-primary w-full" disabled={loading || retryCountdown !== null}>
+          {retryCountdown !== null
+            ? (lang === "ar" ? `إعادة المحاولة... ${retryCountdown}` : `Retrying... ${retryCountdown}`)
+            : loading ? t("login.sending") : t("login.send_otp")}
         </button>
       </form>
       <p className="text-center text-sm text-gray-500 mt-4">
