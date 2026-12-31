@@ -248,13 +248,18 @@ export const authOptions: NextAuthOptions = {
           }
         }
         // On every token refresh, compare passwordChangedAt against DB — force re-auth if changed
-        const liveUser = await prisma.user.findUnique({
-          where: { id: token.sub },
-          select: { passwordChangedAt: true },
-        });
-        const liveTs = liveUser?.passwordChangedAt?.toISOString() ?? null;
-        if (liveTs !== (token.passwordChangedAt ?? null)) {
-          return null as never; // invalidates the session
+        // try-catch: DB cold-start (Neon auto-suspend) should not invalidate a valid session
+        try {
+          const liveUser = await prisma.user.findUnique({
+            where: { id: token.sub },
+            select: { passwordChangedAt: true },
+          });
+          const liveTs = liveUser?.passwordChangedAt?.toISOString() ?? null;
+          if (liveTs !== (token.passwordChangedAt ?? null)) {
+            return null as never; // invalidates the session
+          }
+        } catch {
+          // DB unavailable — keep the existing session, don't force re-auth
         }
       }
       return token;

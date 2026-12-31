@@ -4,6 +4,7 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createJournalEntry } from "@/lib/ledger";
+import { checkActivePlan } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!session) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
   const { id } = await params;
+
+  const allowed = await checkActivePlan(session.user.businessId);
+  if (!allowed) return NextResponse.json({ error: "انتهت فترة التجربة — يرجى الترقية للاستمرار" }, { status: 403 });
 
   const invoice = await prisma.invoice.findFirst({
     where: { id, businessId: session.user.businessId },
